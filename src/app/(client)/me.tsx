@@ -75,8 +75,6 @@ export default function Me() {
               <Small>Personal trainer, Winchester</Small>
             </View>
           </View>
-          <Button variant="ghost" icon="cal" title="Book a session" />
-          <Small>Opens Hogan's booking page.</Small>
         </Card>
         <Card>
           <H3>Reminders and security</H3>

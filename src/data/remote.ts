@@ -26,6 +26,7 @@ import type {
   SessionLog,
   WeeklyAnswer,
   WeeklyCheckIn,
+  CalendarNote,
   DailyGoal,
   DeloadWeek,
   GoalDay,
@@ -149,6 +150,7 @@ export async function loadAll(account: Account): Promise<LoadedData> {
       community: c.community,
       dailyGoals: c.daily_goals ?? [],
       deloadWeeks: readDeloads(c.deload_weeks),
+      calendarNotes: Array.isArray(c.calendar_notes) ? c.calendar_notes : [], // empty until migration 0007
     };
   };
   const mapped = clients.map(mapClient);
@@ -200,6 +202,7 @@ export async function loadAll(account: Account): Promise<LoadedData> {
       purpose: s.purpose,
       safetyNote: s.safety_note ?? undefined,
       exercises: s.exercises ?? [],
+      archived: s.archived || undefined,
       updated: agoLabel(minutesSince(s.updated_at)).replace('min ago', 'minutes ago'),
     })),
     assignments: assignments.map((a) => ({
@@ -264,7 +267,7 @@ export async function loadAll(account: Account): Promise<LoadedData> {
     })),
     inPerson: inPerson.map((i) => ({ id: i.id, clientId: i.client_id, date: i.date, time: i.time, place: i.place })),
     goalDays: goalDays.map((x) => ({ clientId: x.client_id, date: x.day, hits: x.hits ?? {} })),
-    planned: planned.map((x) => ({ id: x.id, clientId: x.client_id, sessionId: x.session_id, date: x.date, position: x.position ?? 0 })),
+    planned: planned.map((x) => ({ id: x.id, clientId: x.client_id, sessionId: x.session_id, date: x.date, position: x.position ?? 0, plan: x.plan ?? undefined })),
   };
 }
 
@@ -295,15 +298,26 @@ export const save = {
   assignment: (b: ID, a: Assignment) =>
     ok(db().from('assignments').upsert({ id: a.id, business_id: b, client_id: a.clientId, session_id: a.sessionId, days: a.days, favourite: !!a.favourite, is_new: !!a.isNew, plan: a.plan ?? null }), 'the assignment'),
   plan: (b: ID, rows: PlannedSession[]) =>
-    ok(db().from('planned_sessions').insert(rows.map((x) => ({ id: x.id, business_id: b, client_id: x.clientId, session_id: x.sessionId, date: x.date, position: x.position }))), 'the calendar'),
+    ok(db().from('planned_sessions').insert(rows.map((x) => ({ id: x.id, business_id: b, client_id: x.clientId, session_id: x.sessionId, date: x.date, position: x.position, plan: x.plan ?? null }))), 'the calendar'),
   branding: (b: ID, theme: Business['theme'] | null, logo: string | null) => ok(db().from('businesses').update({ theme, logo }).eq('id', b), 'the branding'),
+  dayPlan: (id: ID, plan: SessionExercise[] | null) => ok(db().from('planned_sessions').update({ plan }).eq('id', id), 'the change'),
   unplan: (id: ID) => ok(db().from('planned_sessions').delete().eq('id', id), 'the calendar'),
   unassign: (id: ID) => ok(db().from('assignments').delete().eq('id', id), 'the change'),
   session: (b: ID, s: Session) =>
     ok(
-      db().from('sessions').upsert({ id: s.id, business_id: b, name: s.name, category: s.category, kind: s.kind ?? null, programme: s.programme ?? null, phase: s.phase ?? null, minutes: s.minutes, equipment: s.equipment, level: s.level, purpose: s.purpose, safety_note: s.safetyNote ?? null, exercises: exList(s.exercises), updated_at: new Date().toISOString() }),
+      db().from('sessions').upsert({ id: s.id, business_id: b, name: s.name, category: s.category, kind: s.kind ?? null, programme: s.programme ?? null, phase: s.phase ?? null, minutes: s.minutes, equipment: s.equipment, level: s.level, purpose: s.purpose, safety_note: s.safetyNote ?? null, exercises: exList(s.exercises), updated_at: new Date().toISOString(), ...(s.archived ? { archived: true } : {}) }),
       'the session',
     ),
+  // Deleting a session also takes it off every client's plan and calendar.
+  deleteSession: (id: ID) => ok(db().from('sessions').delete().eq('id', id), 'the delete'),
+  // Hidden, kept for history: only the plan and calendar from today on go.
+  archiveSession: async (id: ID, fromDate: string) => {
+    await ok(db().from('sessions').update({ archived: true }).eq('id', id), 'the delete');
+    await ok(db().from('assignments').delete().eq('session_id', id), 'the delete');
+    await ok(db().from('planned_sessions').delete().eq('session_id', id).gte('date', fromDate), 'the delete');
+  },
+  // Deleting a client deletes everything that belongs to them (the database cascades).
+  deleteClient: (id: ID) => ok(db().from('clients').delete().eq('id', id), 'the delete'),
   exercise: (b: ID, e: Exercise) =>
     ok(
       db().from('exercises').upsert({ id: e.id, business_id: b, name: e.name, category: e.category ?? null, video_url: e.videoUrl ?? null, video_credit: e.videoCredit ?? null, video_length: e.videoLength, coaching_notes: e.coachingNotes, steps: e.steps, easier: e.easier ?? null, harder: e.harder ?? null, tags: e.tags }),
@@ -318,7 +332,7 @@ export const save = {
   },
   goalDay: (b: ID, g: GoalDay) =>
     ok(db().from('goal_days').upsert({ business_id: b, client_id: g.clientId, day: g.date, hits: g.hits, updated_at: new Date().toISOString() }, { onConflict: 'client_id,day' }), 'your goals'),
-  clientFields: (id: ID, fields: { easy_view?: boolean; community?: boolean; daily_goals?: DailyGoal[]; deload_weeks?: DeloadWeek[]; goals?: string; conditions?: string }) =>
+  clientFields: (id: ID, fields: { easy_view?: boolean; community?: boolean; daily_goals?: DailyGoal[]; deload_weeks?: DeloadWeek[]; calendar_notes?: CalendarNote[]; goals?: string; conditions?: string }) =>
     ok(db().from('clients').update(fields).eq('id', id), 'the setting'),
   trainerNotes: (b: ID, clientId: ID, notes: string) =>
     ok(db().from('client_private').upsert({ client_id: clientId, business_id: b, trainer_notes: notes }, { onConflict: 'client_id' }), 'the notes'),

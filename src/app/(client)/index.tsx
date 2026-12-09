@@ -50,7 +50,7 @@ function CleanToday() {
   const me = useMe();
   const { size } = useLayout();
   const d = useClientData(me.id);
-  const { session } = useLookups();
+  const { session, sessionVideo } = useLookups();
   const { c } = useUI();
 
   const header = (
@@ -69,7 +69,7 @@ function CleanToday() {
     <Card style={{ padding: 10 }} key="hero">
       <View style={{ flexDirection: size === 'compact' ? 'column' : 'row', gap: 16 }}>
         <View style={{ flex: size === 'compact' ? undefined : 1.1 }}>
-          <Thumb label={d.planned.session.name} duration="0:22" />
+          <Thumb label={d.planned.session.name} videoUrl={sessionVideo(d.planned.session.id)} />
         </View>
         <View style={{ flex: 1, gap: 12, padding: 8, justifyContent: 'center' }}>
           <Eyebrow color={c.brandText}>{d.today.length > 1 ? `Today's session ${d.today.findIndex((x) => x.session.id === d.planned!.session.id) + 1} of ${d.today.length}` : d.today.length ? "Today's session" : 'Up next'}</Eyebrow>

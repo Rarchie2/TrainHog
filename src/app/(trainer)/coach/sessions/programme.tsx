@@ -12,7 +12,7 @@ export default function AssignProgramme() {
   const { name, phase: p } = useLocalSearchParams<{ name: string; phase?: string }>();
   const st = useStore();
   const { c } = useUI();
-  const all = st.sessions.filter((s) => s.programme === name);
+  const all = st.sessions.filter((s) => s.programme === name && !s.archived);
   const phases = Array.from(new Set(all.map((s) => s.phase ?? 0))).sort((a, b) => a - b);
   const [phase, setPhase] = useState<number>(p ? Number(p) : phases[0] ?? 0);
   const [who, setWho] = useState<string[]>([]);

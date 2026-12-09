@@ -18,7 +18,7 @@ function LogCard({ log }: { log: SessionLog }) {
   const { c } = useUI();
   const hard = useHardList(log);
   const s = session(log.sessionId);
-  const plan = planFor(log.clientId, log.sessionId);
+  const plan = planFor(log.clientId, log.sessionId, log.date);
   const ci = log.checkIn;
   return (
     <Card>

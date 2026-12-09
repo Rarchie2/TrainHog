@@ -1,9 +1,13 @@
 import type { ChangeKind, SessionExercise } from './types';
 
-export function prescription(x: Pick<SessionExercise, 'sets' | 'reps' | 'time' | 'weight'>) {
-  const amount = x.reps ? (/^\d+$/.test(x.reps) ? `${x.reps} reps` : x.reps) : x.time ?? '';
-  return `${x.sets} ${x.sets === 1 ? 'set' : 'sets'} of ${amount}${x.weight ? ` · ${x.weight}` : ''}`;
+export function prescription(x: Pick<SessionExercise, 'sets' | 'reps' | 'time' | 'weight' | 'distance' | 'pace'>) {
+  const amount = x.distance ?? (x.reps ? (/^\d+$/.test(x.reps) ? `${x.reps} reps` : x.reps) : x.time ?? '');
+  const extra = x.pace ? ` · ${paceLabel(x.pace)}` : x.weight ? ` · ${x.weight}` : '';
+  return `${x.sets} ${x.sets === 1 ? 'set' : 'sets'} of ${amount}${extra}`;
 }
+
+// "4:30" -> "4:30 per km"; anything already worded is left alone.
+export const paceLabel = (p: string) => (/^\d+:\d{2}$/.test(p.trim()) ? `${p.trim()} per km` : p);
 
 // Timed exercises (isometric holds, intervals) store their time as "30 sec".
 // Returns the seconds when it's a plain number of seconds, otherwise undefined.

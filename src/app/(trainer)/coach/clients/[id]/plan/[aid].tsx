@@ -18,7 +18,7 @@ export default function ClientPlan() {
   const { c } = useUI();
   const who = st.clients.find((x) => x.id === id);
   const assignment = st.assignments.find((a) => a.id === aid);
-  const [items, setItems] = useState<SessionExercise[]>(() => (who && assignment ? planFor(who.id, assignment.sessionId).map((x) => ({ ...x })) : []));
+  const [items, setItems] = useState<SessionExercise[]>(() => (who && assignment ? planFor(who.id, assignment.sessionId, '').map((x) => ({ ...x })) : []));
   const [saved, setSaved] = useState(false);
   if (!who || !assignment) return <Page><Body>That session could not be found.</Body></Page>;
   const s = session(assignment.sessionId);
@@ -53,7 +53,7 @@ export default function ClientPlan() {
                   <Small>{[sectionLabel(sectionOf(x), s.kind), info ? groupLabel(info) : null].filter(Boolean).join(' · ')}</Small>
                 </View>
               </View>
-              <NumbersEditor x={x} name={e.name} onChange={(patch) => update(i, patch)} restNote={info && info.index < info.size ? `No rest: straight into the next exercise in the ${info.kind}.` : undefined} />
+              <NumbersEditor x={x} name={e.name} kind={s.kind} onChange={(patch) => update(i, patch)} restNote={info && info.index < info.size ? `No rest: straight into the next exercise in the ${info.kind}.` : undefined} />
             </View>
           );
         })}

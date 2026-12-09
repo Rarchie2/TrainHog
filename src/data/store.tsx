@@ -15,6 +15,7 @@ import { lighterWeight } from './structure';
 import type {
   Assignment,
   Business,
+  CalendarNote,
   CheckIn,
   Client,
   CommunityPost,
@@ -155,6 +156,12 @@ type Actions = {
   setDays: (assignmentId: ID, days: string[]) => void;
   planSession: (clientId: ID, sessionId: ID, date: string) => void;
   unplan: (id: ID) => void;
+  // Change a session's numbers for one client on one day only.
+  setDayPlan: (clientId: ID, sessionId: ID, date: string, plan: SessionExercise[] | undefined) => void;
+  addCalendarNote: (clientId: ID, date: string, text: string) => void;
+  removeCalendarNote: (clientId: ID, noteId: ID) => void;
+  deleteSession: (id: ID) => 'deleted' | 'archived';
+  deleteClient: (id: ID) => void;
   copyWeek: (clientId: ID, fromMonday: string, weeks: number) => number; // how many sessions were added
   setBranding: (theme: Business['theme'] | undefined, logo: string | undefined) => void;
   unassign: (assignmentId: ID) => void;
@@ -540,7 +547,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           d.setDate(d.getDate() + 7 * w);
           const date = seed.isoDate(d);
           const taken = [...ref.current.planned, ...added].some((y) => y.clientId === clientId && y.date === date && y.sessionId === x.sessionId);
-          if (!taken) added.push({ id: newId(), clientId, sessionId: x.sessionId, date, position: x.position });
+          if (!taken) added.push({ id: newId(), clientId, sessionId: x.sessionId, date, position: x.position, plan: x.plan?.map((e) => ({ ...e })) });
         }
       }
       if (added.length) {
@@ -548,6 +555,76 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         remote(() => save.plan(biz(), added));
       }
       return added.length;
+    },
+    [remote],
+  );
+  // A day's own numbers. A weekly session gets a dated copy on that day so
+  // only that day changes (the calendar shows the dated one instead).
+  const setDayPlan = useCallback(
+    (clientId: ID, sessionId: ID, date: string, plan: SessionExercise[] | undefined) => {
+      const row = ref.current.planned.find((x) => x.clientId === clientId && x.sessionId === sessionId && x.date === date);
+      if (row) {
+        set((s) => ({ ...s, planned: s.planned.map((x) => (x.id === row.id ? { ...x, plan } : x)) }));
+        remote(() => save.dayPlan(row.id, plan ?? null));
+        return;
+      }
+      if (!plan) return;
+      const sameDay = ref.current.planned.filter((x) => x.clientId === clientId && x.date === date);
+      const p: PlannedSession = { id: newId(), clientId, sessionId, date, position: sameDay.length, plan };
+      set((s) => ({ ...s, planned: [...s.planned, p] }));
+      remote(() => save.plan(biz(), [p]));
+    },
+    [remote],
+  );
+  // Delete a session. If a client has already done it, it's hidden instead so
+  // their history keeps it; it still comes off every plan from today on.
+  const deleteSession = useCallback(
+    (id: ID) => {
+      const used = ref.current.logs.some((l) => l.sessionId === id);
+      const today = seed.isoDate(new Date());
+      if (!used) {
+        set((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== id), assignments: s.assignments.filter((a) => a.sessionId !== id), planned: s.planned.filter((p) => p.sessionId !== id) }));
+        remote(() => save.deleteSession(id));
+        return 'deleted' as const;
+      }
+      set((s) => ({
+        ...s,
+        sessions: s.sessions.map((x) => (x.id === id ? { ...x, archived: true } : x)),
+        assignments: s.assignments.filter((a) => a.sessionId !== id),
+        planned: s.planned.filter((p) => p.sessionId !== id || p.date < today),
+      }));
+      remote(() => save.archiveSession(id, today));
+      return 'archived' as const;
+    },
+    [remote],
+  );
+  // Delete a client and everything of theirs.
+  const deleteClient = useCallback(
+    (id: ID) => {
+      set((s) => {
+        const logIds = new Set([...s.logs, ...s.pain, ...s.diary, ...s.weekly].filter((x) => x.clientId === id).map((x) => x.id));
+        const mine = <T extends { clientId: ID }>(xs: T[]) => xs.filter((x) => x.clientId !== id);
+        const rest = s.clients.filter((c) => c.id !== id && c.invite === 'joined');
+        return {
+          ...s,
+          clients: s.clients.filter((c) => c.id !== id),
+          assignments: mine(s.assignments),
+          planned: mine(s.planned),
+          logs: mine(s.logs),
+          pain: mine(s.pain),
+          diary: mine(s.diary),
+          messages: mine(s.messages),
+          bodyweights: mine(s.bodyweights),
+          lifts: mine(s.lifts),
+          weekly: mine(s.weekly),
+          posts: mine(s.posts),
+          inPerson: mine(s.inPerson),
+          goalDays: mine(s.goalDays),
+          replies: s.replies.filter((r) => !logIds.has(r.targetId)),
+          clientId: s.clientId === id ? rest[0]?.id ?? '' : s.clientId,
+        };
+      });
+      remote(() => save.deleteClient(id));
     },
     [remote],
   );
@@ -580,6 +657,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [remote, setClientFields],
   );
+  // Notes on a client's calendar: race day, away, extra work.
+  const writeNotes = useCallback(
+    (clientId: ID, change: (notes: CalendarNote[]) => CalendarNote[]) => {
+      const notes = change(ref.current.clients.find((c) => c.id === clientId)?.calendarNotes ?? []).sort((a, b) => a.date.localeCompare(b.date));
+      setClientFields(clientId, { calendarNotes: notes });
+      remote(() => save.clientFields(clientId, { calendar_notes: notes }));
+    },
+    [remote, setClientFields],
+  );
+  const addCalendarNote = useCallback((clientId: ID, date: string, text: string) => writeNotes(clientId, (ns) => [...ns, { id: newId(), date, text }]), [writeNotes]);
+  const removeCalendarNote = useCallback((clientId: ID, noteId: ID) => writeNotes(clientId, (ns) => ns.filter((n) => n.id !== noteId)), [writeNotes]);
   const saveDeload = useCallback((clientId: ID, week: DeloadWeek) => writeDeloads(clientId, (ws) => [...ws.filter((w) => w.week !== week.week), week]), [writeDeloads]);
   const removeDeload = useCallback((clientId: ID, monday: string) => writeDeloads(clientId, (ws) => ws.filter((w) => w.week !== monday)), [writeDeloads]);
   // Move a deload to another week (it replaces any deload already there).
@@ -641,7 +729,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           names.push(copy.name);
           copies.set(p.sessionId, copy);
         }
-        swapped.push({ ...p, id: newId(), sessionId: copy.id });
+        swapped.push({ ...p, id: newId(), sessionId: copy.id, plan: undefined });
       }
       if (!swapped.length) return 0;
       const made = Array.from(copies.values());
@@ -764,7 +852,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const actions: Actions = {
     setRole, setClient, setEasyView, finishSession, submitCheckIn, addDiary, markLogSeen, markPainSeen, reply, sendMessage,
-    toggleFavourite, saveSession, updateSession, duplicateSession, addExercise, updateExercise, assign, setDays, planSession, unplan, copyWeek, setBranding, unassign, setDailyGoals, tickGoal, saveDeload, removeDeload, moveDeload, repeatDeload, makeDeload, lightenWeek, addClient, updateProfile, submitWeekly, markWeeklySeen, dismissWeeklyPrompt,
+    toggleFavourite, saveSession, updateSession, duplicateSession, addExercise, updateExercise, assign, setDays, planSession, unplan, setDayPlan, addCalendarNote, removeCalendarNote, deleteSession, deleteClient, copyWeek, setBranding, unassign, setDailyGoals, tickGoal, saveDeload, removeDeload, moveDeload, repeatDeload, makeDeload, lightenWeek, addClient, updateProfile, submitWeekly, markWeeklySeen, dismissWeeklyPrompt,
     setCommunity, post, react, setPlan, reset, startDemo, sendCode, verifyCode, signOut, refresh, refreshAccount, clearSyncError,
   };
   // Every action above is stable (useCallback), so this only changes with the data.
@@ -787,13 +875,22 @@ export function useLookups() {
     const session = (id: ID) => s.sessions.find((x) => x.id === id)!;
     const client = (id: ID) => s.clients.find((c) => c.id === id) ?? MISSING_CLIENT(id);
     const repliesFor = (id: ID) => s.replies.filter((r) => r.targetId === id);
-    // The session as this client should do it: Hogan's per-client numbers if he set them.
-    const planFor = (clientId: ID, sessionId: ID): SessionExercise[] => {
+    // The session as this client should do it on a day (today by default):
+    // that day's own numbers, else Hogan's numbers for this client, else the session's.
+    const planFor = (clientId: ID, sessionId: ID, date = seed.isoDate(new Date())): SessionExercise[] => {
+      const day = s.planned.find((x) => x.clientId === clientId && x.sessionId === sessionId && x.date === date && x.plan);
+      if (day?.plan) return day.plan;
       const a = s.assignments.find((x) => x.clientId === clientId && x.sessionId === sessionId);
       return a?.plan ?? session(sessionId)?.exercises ?? [];
     };
-    return { exercise, session, client, repliesFor, planFor };
-  }, [s.exercises, s.sessions, s.clients, s.replies, s.assignments]);
+    // A video to show as a session's picture: the main part's first exercise with one.
+    const sessionVideo = (sessionId: ID) => {
+      const xs = session(sessionId)?.exercises ?? [];
+      const order = [...xs.filter((x) => (x.section ?? 'main') === 'main'), ...xs];
+      return order.map((x) => s.exercises.find((e) => e.id === x.exerciseId)?.videoUrl).find((u) => !!u && /youtu/i.test(u));
+    };
+    return { exercise, session, client, repliesFor, planFor, sessionVideo };
+  }, [s.exercises, s.sessions, s.clients, s.replies, s.assignments, s.planned]);
 }
 
 // Placeholders so a deleted exercise or a client who left doesn't crash a screen.

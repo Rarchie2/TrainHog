@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleProp,
@@ -299,29 +300,55 @@ export function Face({ feel, size = 32, selected }: { feel: Feel; size?: number;
   );
 }
 
-// Stand-in for Hogan's video thumbnail until real videos are recorded.
-export function Thumb({ label, duration, height, width, compact }: { label: string; duration?: string; height?: number; width?: number | `${number}%`; compact?: boolean }) {
+// The still from an exercise's YouTube video, so clients can see the move
+// even before they press play (the phone keeps the picture once it has
+// loaded it). With no video yet, a plain panel with the name, so nothing
+// looks playable that isn't. `playable` opens the video when tapped.
+export function Thumb({ label, duration, height, width, compact, videoUrl, playable }: { label: string; duration?: string; height?: number; width?: number | `${number}%`; compact?: boolean; videoUrl?: string; playable?: boolean }) {
   const { c } = useUI();
-  return (
-    <View
-      accessibilityLabel={`Video of Hogan demonstrating ${label}`}
-      style={{ width: width ?? '100%', height: height ?? undefined, aspectRatio: height ? undefined : 16 / 9, borderRadius: compact ? 12 : 16, overflow: 'hidden', backgroundColor: c.brand }}
-    >
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1D1D1B', opacity: 0.18, transform: [{ translateX: 60 }, { rotate: '18deg' }, { scale: 1.6 }] }]} />
-      <Svg viewBox="0 0 80 90" style={{ position: 'absolute', right: '8%', top: '8%', height: '88%', width: '45%' }}>
-        <Circle cx={46} cy={14} r={8} fill="rgba(255,255,255,0.55)" />
-        <Path d="M44 24 36 50l20 6 2 26M36 50l-14 8-2 24M42 32l20 4" stroke="rgba(255,255,255,0.55)" strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
+  const yt = youTubeId(videoUrl);
+  const box = { width: width ?? '100%', height: height ?? undefined, aspectRatio: height ? undefined : 16 / 9, borderRadius: compact ? 12 : 16, overflow: 'hidden', backgroundColor: c.brand } as const;
+  const inner = yt ? (
+    <>
+      <Image source={{ uri: `https://img.youtube.com/vi/${yt}/hqdefault.jpg`, cache: 'force-cache' }} resizeMode="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
       <View style={{ position: 'absolute', left: compact ? 8 : 12, bottom: compact ? 8 : 12, width: compact ? 30 : 42, height: compact ? 30 : 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="play" size={compact ? 16 : 20} color="#0B1A3A" />
       </View>
       {duration && !compact ? (
-        <View style={{ position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
+        <View style={{ position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
           <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 12 }}>{duration}</Text>
         </View>
       ) : null}
+    </>
+  ) : (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: compact ? 6 : 16, gap: 6 }}>
+      <Icon name={compact ? 'dumbbell' : 'film'} size={compact ? 22 : 28} color="rgba(255,255,255,0.85)" />
+      {compact ? null : (
+        <Text numberOfLines={2} style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 16, textAlign: 'center' }}>
+          {label}
+        </Text>
+      )}
     </View>
   );
+  if (yt && playable && videoUrl) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={`Play the video of ${label}`} onPress={() => Linking.openURL(videoUrl)} style={({ pressed }) => [box, { opacity: pressed ? 0.85 : 1 }]}>
+        {inner}
+      </Pressable>
+    );
+  }
+  return (
+    <View accessibilityLabel={yt ? `Video of ${label}` : label} style={box}>
+      {inner}
+    </View>
+  );
+}
+
+// The video id from a YouTube link: youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID.
+export function youTubeId(url?: string): string | undefined {
+  if (!url) return undefined;
+  const m = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/i);
+  return m?.[1];
 }
 
 export function LevelBars({ level }: { level: number }) {

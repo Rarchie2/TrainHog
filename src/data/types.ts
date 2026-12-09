@@ -45,7 +45,11 @@ export type Client = {
   community?: boolean; // opted in to the community feed
   dailyGoals?: DailyGoal[]; // set by the trainer, ticked by the client each day
   deloadWeeks?: DeloadWeek[]; // weeks the trainer marked as deload, and what changes in each
+  calendarNotes?: CalendarNote[]; // the trainer's notes on dates: race day, away, extra work
 };
+
+// A note the trainer pins to a date on one client's calendar.
+export type CalendarNote = { id: ID; date: string; text: string };
 
 // A deload week for one client. What changes differs from person to person
 // (Hogan, 2026-11-25): fewer sessions, fewer sets, or lighter weights, or a mix.
@@ -114,7 +118,9 @@ export type SessionExercise = {
   sets: number;
   reps?: string; // "10" or "8 each side"
   time?: string; // "30 sec"
+  distance?: string; // CV sessions: per set, e.g. "400 m" or "1.5 km"
   weight?: string;
+  pace?: string; // CV sessions: target pace per km instead of a weight, e.g. '4:30'
   tempo?: string; // e.g. "3-1-1-0" (3 seconds down)
   effort?: number; // 1 to 10
   effortScale?: 'RPE' | 'RIR';
@@ -142,6 +148,7 @@ export type Session = {
   safetyNote?: string;
   exercises: SessionExercise[];
   updated: string;
+  archived?: boolean; // deleted, but kept so finished sessions in clients' history still show
 };
 
 export type Assignment = {
@@ -162,6 +169,7 @@ export type PlannedSession = {
   sessionId: ID;
   date: string; // ISO date
   position: number; // order within the day
+  plan?: SessionExercise[]; // the trainer's changes for this client on this day only
 };
 
 export type Feel = 1 | 2 | 3 | 4 | 5; // Really hard ... Really easy
