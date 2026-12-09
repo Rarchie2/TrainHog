@@ -1,16 +1,21 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
+import { ConfirmDelete } from '@/components/Confirm';
 import { Body, BodyBold, Button, Card, CATEGORY_ICON, Columns, H3, IconBadge, Page, Small, Tag, Thumb, Title, useLayout, useUI } from '@/components/ui';
-import { useStore } from '@/data/store';
+import { useLookups, useStore } from '@/data/store';
 import { KIND_LABEL } from '@/data/structure';
 import type { Category, Session } from '@/data/types';
 
 export default function CoachSessions() {
   const st = useStore();
+  const { sessionVideo } = useLookups();
   const { size } = useLayout();
   const { c } = useUI();
-  const groups = Array.from(st.sessions.reduce((m, s) => m.set(s.category, [...(m.get(s.category) ?? []), s]), new Map<Category, Session[]>()));
-  const programmes = Array.from(st.sessions.reduce((m, s) => (s.programme ? m.set(s.programme, [...(m.get(s.programme) ?? []), s]) : m), new Map<string, Session[]>())).sort((a, b) => a[0].localeCompare(b[0]));
+  const [gone, setGone] = useState<string | null>(null);
+  const live = st.sessions.filter((s) => !s.archived);
+  const groups = Array.from(live.reduce((m, s) => m.set(s.category, [...(m.get(s.category) ?? []), s]), new Map<Category, Session[]>()));
+  const programmes = Array.from(live.reduce((m, s) => (s.programme ? m.set(s.programme, [...(m.get(s.programme) ?? []), s]) : m), new Map<string, Session[]>())).sort((a, b) => a[0].localeCompare(b[0]));
   const assignedCount = (id: string) => st.assignments.filter((a) => a.sessionId === id).length;
 
   return (
@@ -19,7 +24,7 @@ export default function CoachSessions() {
         <View style={{ flex: 1, minWidth: 200 }}>
           <Title>Sessions</Title>
           <Small>
-            {st.sessions.length} ready-made sessions · {st.exercises.length} exercises in your library. Assign any of them as they are, or duplicate one to make next week's version.
+            {live.length} ready-made sessions · {st.exercises.length} exercises in your library. Assign any of them as they are, or duplicate one to make next week's version.
           </Small>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -28,6 +33,7 @@ export default function CoachSessions() {
           <Button small icon="plus" title="Build a session" onPress={() => router.navigate('/coach/sessions/new')} />
         </View>
       </View>
+      {gone ? <Tag label={gone} tone="ok" icon="check" /> : null}
       {programmes.length ? (
         <Card>
           <H3>Phased programmes</H3>
@@ -57,7 +63,7 @@ export default function CoachSessions() {
             </View>
             {list.map((s, i) => (
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                <Thumb label={s.name} width={84} compact />
+                <Thumb label={s.name} width={84} compact videoUrl={sessionVideo(s.id)} />
                 <View style={{ flex: 1 }}>
                   <BodyBold>{s.name}</BodyBold>
                   <Small>
@@ -80,6 +86,19 @@ export default function CoachSessions() {
                       }}
                     />
                     <Button small variant="ghost" title="Deload version" onPress={() => router.navigate(`/coach/sessions/deload?id=${s.id}`)} />
+                    <ConfirmDelete
+                      title="Delete"
+                      confirm={`Yes, delete ${s.name}`}
+                      warning={
+                        assignedCount(s.id) || st.planned.some((p) => p.sessionId === s.id)
+                          ? `This takes ${s.name} off every client's plan and calendar from today on. Sessions they've already done stay in their history.`
+                          : `Delete ${s.name}? Sessions clients have already done stay in their history.`
+                      }
+                      onConfirm={() => {
+                        st.deleteSession(s.id);
+                        setGone(`Deleted ${s.name}.`);
+                      }}
+                    />
                   </View>
                 </View>
               </View>

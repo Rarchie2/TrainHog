@@ -156,6 +156,7 @@ export default function NewSession() {
           <NumbersEditor
             x={x}
             name={e?.name ?? 'this exercise'}
+            kind={kind}
             onChange={(patch) => update(i, patch)}
             restNote={midGroup ? `No rest after this one: go straight to the next exercise in the ${info!.kind}.` : undefined}
           />
@@ -224,7 +225,7 @@ export default function NewSession() {
           <H3>Start from one of your sessions</H3>
           <Small>Copies its exercises and numbers in, then change whatever you like.</Small>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {st.sessions.map((x) => (
+            {st.sessions.filter((x) => !x.archived).map((x) => (
               <Chip
                 key={x.id}
                 label={x.name}

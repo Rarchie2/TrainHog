@@ -50,9 +50,16 @@ export function dayItems(
     .filter((a) => a.clientId === clientId && onDay(a, name) && (!a.createdOn || a.createdOn <= iso))
     .filter((a) => !dated.some((d) => d.planned.sessionId === a.sessionId))
     .map((a) => ({ assignment: a, session: st.sessions.find((x) => x.id === a.sessionId) }));
-  return [...dated, ...weekly]
+  const items: DayItem[] = [...dated, ...weekly]
     .filter((x): x is typeof x & { session: Session } => !!x.session)
     .map((x) => ({ ...x, done: doneFor(x.session.id) }));
+  // Sessions done that day that weren't on the plan (or have since come off
+  // it, or were deleted) still show, so the calendar is a full history.
+  const extra = logs
+    .filter((l) => !used.has(l.id))
+    .map((l) => ({ session: st.sessions.find((x) => x.id === l.sessionId), done: l }))
+    .filter((x): x is { session: Session; done: SessionLog } => !!x.session);
+  return [...items, ...extra];
 }
 
 // A day before today with a planned session that wasn't done.

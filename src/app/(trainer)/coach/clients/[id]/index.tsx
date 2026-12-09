@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { daysLabel, WEEK_DAYS } from '@/components/Assign';
 import { CheckInItem, PainCard, WeeklyItem } from '@/components/CoachBits';
+import { ConfirmDelete } from '@/components/Confirm';
 import { GoalsWeek } from '@/components/Goals';
 import { ProgressCard } from '@/components/Progress';
 import { Icon } from '@/components/Icon';
@@ -21,6 +22,7 @@ export default function ClientDetail() {
   const [msg, setMsg] = useState('');
   const [sent, setSent] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [allWeekly, setAllWeekly] = useState(false);
   const [form, setForm] = useState({ goals: '', conditions: '', trainerNotes: '' });
   if (!who) return <Page><Body>Client not found.</Body></Page>;
 
@@ -195,11 +197,15 @@ export default function ClientDetail() {
         {d.weeklyDue ? <Tag label="Due this week" tone="warn" /> : <Tag label="Up to date" tone="ok" icon="check" />}
       </View>
       <View>
-        {d.weekly.slice(0, 3).map((w) => (
+        {(allWeekly ? d.weekly : d.weekly.slice(0, 3)).map((w) => (
           <WeeklyItem key={w.id} w={w} showClient={false} />
         ))}
         {d.weekly.length === 0 ? <Small>No weekly check-ins yet.</Small> : null}
       </View>
+      {d.weekly.length > 3 ? (
+        <Button small variant="ghost" title={allWeekly ? 'Show the latest 3' : `Show all ${d.weekly.length}`} onPress={() => setAllWeekly(!allWeekly)} />
+      ) : null}
+      <Small>Every check-in also sits on {who.firstName}'s calendar, on the day it was sent.</Small>
     </Card>
   );
 
@@ -257,6 +263,21 @@ export default function ClientDetail() {
         {weekly}
         {history}
       </Columns>
+      <Card>
+        <H3>Delete {who.firstName}</H3>
+        <Small>For clients who have stopped training with you. This can't be undone.</Small>
+        <View style={{ flexDirection: 'row' }}>
+          <ConfirmDelete
+            title={`Delete ${who.firstName}`}
+            confirm={`Yes, delete ${who.firstName}`}
+            warning={`This deletes ${who.firstName} ${who.lastName} and everything of theirs: plan, calendar, sessions done, check-ins, diary and progress. They won't be able to sign in to your app any more.`}
+            onConfirm={() => {
+              router.navigate('/coach/clients');
+              st.deleteClient(who.id);
+            }}
+          />
+        </View>
+      </Card>
     </Page>
   );
 }

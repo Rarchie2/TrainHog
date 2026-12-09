@@ -41,11 +41,16 @@ export default function Inbox() {
 
   const todayIso = isoDate(new Date());
   const inPersonToday = st.inPerson.filter((x) => x.date === todayIso).sort((a, b) => a.time.localeCompare(b.time));
-  const weeklies = st.weekly.filter((w) => !w.seenByTrainer).sort((a, b) => a.minutesAgo - b.minutesAgo);
+  // New weekly check-ins first, then ones already seen in the last 2 weeks, so
+  // pressing Seen doesn't make one vanish (same as session check-ins).
+  const weeklies = st.weekly
+    .filter((w) => !w.seenByTrainer || w.minutesAgo < 14 * 1440)
+    .sort((a, b) => Number(a.seenByTrainer) - Number(b.seenByTrainer) || a.minutesAgo - b.minutesAgo);
+  const newWeeklies = weeklies.filter((w) => !w.seenByTrainer).length;
 
   const kpis = [
     { n: openPain.length, label: openPain.length === 1 ? 'Pain report' : 'Pain reports', alert: openPain.length > 0 },
-    { n: newCount + weeklies.length, label: 'New check-ins' },
+    { n: newCount + newWeeklies, label: 'New check-ins' },
     { n: `${trainedThisWeek}`, of: ` of ${joined.length}`, label: 'Trained this week' },
     { n: quiet.length, label: 'Quiet for 7+ days' },
   ];
@@ -86,7 +91,7 @@ export default function Inbox() {
   const weeklyCard = weeklies.length ? (
     <Card>
       <SectionHead title="Weekly check-ins" />
-      <Small style={{ marginTop: -10 }}>{weeklies.length} new</Small>
+      <Small style={{ marginTop: -10 }}>{newWeeklies ? `${newWeeklies} new · ` : ''}last 2 weeks. Older ones are on each client's page and calendar.</Small>
       <View>
         {weeklies.map((w) => (
           <WeeklyItem key={w.id} w={w} />

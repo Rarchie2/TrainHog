@@ -2,8 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { daysLabel } from '@/components/Assign';
+import { CheckInItem, WeeklyItem } from '@/components/CoachBits';
+import { DeloadPanel } from '@/components/DeloadPanel';
 import { Icon } from '@/components/Icon';
-import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, Toggle, useLayout, useUI } from '@/components/ui';
+import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, useLayout, useUI } from '@/components/ui';
+import { deloadFor, deloadShort } from '@/data/deload';
 import { isoDate, longDate, monthName } from '@/data/sample';
 import { dayItems, isMissed, startOfWeek } from '@/data/selectors';
 import { useStore } from '@/data/store';
@@ -16,7 +19,8 @@ const AHEAD = 8; // weeks shown in the plan-ahead strip
 // Hogan's calendar for one client: tap a day, add sessions to it, and copy a
 // week forward to build out a block. Week view by default (step a week at a
 // time, with the next 8 weeks at a glance); month view for the bigger picture.
-// Missed days get a red marker. Clients only ever see the current week.
+// Missed days get a red marker. Deload weeks are shaded, and the deload panel
+// under the day sets what changes. Clients only ever see the current week.
 export default function ClientCalendar() {
   const { id, week } = useLocalSearchParams<{ id: string; week?: string }>();
   const st = useStore();
@@ -34,6 +38,8 @@ export default function ClientCalendar() {
   const [selected, setSelected] = useState(opened);
   const [q, setQ] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [openLog, setOpenLog] = useState<string | null>(null);
   if (!who) return <Page><Body>Client not found.</Body></Page>;
 
   // Six rows of Monday-to-Sunday weeks covering the month.
@@ -48,8 +54,13 @@ export default function ClientCalendar() {
   const sel = new Date(selected + 'T12:00:00');
   const items = dayItems(st, who.id, selected);
   const query = q.trim().toLowerCase();
-  const library = st.sessions.filter((s) => !query || s.name.toLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
+  const library = st.sessions.filter((s) => !s.archived && (!query || s.name.toLowerCase().includes(query))).sort((a, b) => a.name.localeCompare(b.name));
   const weekStart = isoDate(startOfWeek(sel));
+  // Notes Hogan pinned to dates, and weekly check-ins sent on each date.
+  const notesOn = (iso: string) => (who.calendarNotes ?? []).filter((n) => n.date === iso);
+  const weeklyOn = (iso: string) => st.weekly.filter((w) => w.clientId === who.id && w.date === iso);
+  const dayNotes = notesOn(selected);
+  const dayWeeklies = weeklyOn(selected);
   const weekDated = st.planned.filter((p) => {
     if (p.clientId !== who.id) return false;
     const diff = (new Date(p.date + 'T12:00:00').getTime() - new Date(weekStart + 'T12:00:00').getTime()) / 86400000;
@@ -76,11 +87,12 @@ export default function ClientCalendar() {
     const d = new Date(iso + 'T12:00:00');
     return `${d.getDate()} ${monthName(d).slice(0, 3)}`;
   };
+  const thisDeload = deloadFor(who, weekStart);
   const weekDays = Array.from({ length: 7 }, (_, i) => plusDays(weekStart, i));
   const ahead = Array.from({ length: AHEAD }, (_, i) => {
     const monday = plusDays(thisMonday, 7 * i);
     const count = Array.from({ length: 7 }, (_, j) => dayItems(st, who.id, plusDays(monday, j)).length).reduce((a, b) => a + b, 0);
-    return { monday, count, deload: (who.deloadWeeks ?? []).includes(monday) };
+    return { monday, count, deload: deloadFor(who, monday) };
   });
 
   const viewSwitch = (
@@ -120,7 +132,7 @@ export default function ClientCalendar() {
           <BodyBold color={c.brandText}>Back to this week</BodyBold>
         </Pressable>
       ) : null}
-      {(who.deloadWeeks ?? []).includes(weekStart) ? <Tag label="Deload week" tone="warn" /> : null}
+      {thisDeload ? <Tag label={thisDeload.changes.length ? `Deload week: ${deloadShort(thisDeload)}` : 'Deload week'} tone="warn" /> : null}
       <View>
         {weekDays.map((iso, n) => {
           const d = new Date(iso + 'T12:00:00');
@@ -153,7 +165,15 @@ export default function ClientCalendar() {
                 <BodyBold>{d.getDate()}</BodyBold>
               </View>
               <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                {its.length === 0 ? <Small>Rest</Small> : null}
+                {its.length === 0 && !notesOn(iso).length ? <Small>Rest</Small> : null}
+                {notesOn(iso).map((nt) => (
+                  <Text key={nt.id} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 13, color: c.warn, backgroundColor: c.warnSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>
+                    {nt.text}
+                  </Text>
+                ))}
+                {weeklyOn(iso).length ? (
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.brandText, backgroundColor: c.brandSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>Weekly check-in</Text>
+                ) : null}
                 {its.map((x, k) => (
                   <Text key={k} numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, color: x.done ? c.ok : c.ink, backgroundColor: x.planned ? c.brandSoft : c.surface2, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' }}>
                     {x.session.name}
@@ -174,7 +194,7 @@ export default function ClientCalendar() {
               <Pressable
                 key={w.monday}
                 accessibilityRole="button"
-                accessibilityLabel={`Week of ${shortDate(w.monday)}, ${w.count} session${w.count === 1 ? '' : 's'}`}
+                accessibilityLabel={`Week of ${shortDate(w.monday)}, ${w.count} session${w.count === 1 ? '' : 's'}${w.deload ? ', deload week' : ''}`}
                 onPress={() => {
                   setSelected(w.monday);
                   setCopied(null);
@@ -183,6 +203,7 @@ export default function ClientCalendar() {
               >
                 <Small style={{ fontFamily: fonts.bold }}>{i === 0 ? 'This week' : shortDate(w.monday)}</Small>
                 <Small color={w.count ? c.ink : c.muted}>{w.count ? `${w.count} session${w.count === 1 ? '' : 's'}` : 'Empty'}</Small>
+                {w.deload ? <Text style={{ fontSize: 11, color: c.warn, fontFamily: fonts.bold }}>Deload</Text> : null}
               </Pressable>
             );
           })}
@@ -220,7 +241,7 @@ export default function ClientCalendar() {
           const allDone = its.length > 0 && its.every((x) => x.done);
           const inMonth = d.getMonth() === month.getMonth();
           const on = iso === selected;
-          const deload = (who.deloadWeeks ?? []).includes(isoDate(startOfWeek(d)));
+          const deload = !!deloadFor(who, isoDate(startOfWeek(d)));
           return (
             <Pressable
               key={iso}
@@ -260,6 +281,16 @@ export default function ClientCalendar() {
                     </Text>
                   ))
                 )}
+                {notesOn(iso).length ? (
+                  size === 'compact' ? (
+                    <View style={{ height: 4, borderRadius: 2, backgroundColor: c.warn }} />
+                  ) : (
+                    <Text numberOfLines={1} style={{ fontSize: 11.5, color: c.warn, fontFamily: fonts.bold }}>
+                      {notesOn(iso)[0].text}
+                    </Text>
+                  )
+                ) : null}
+                {weeklyOn(iso).length && size !== 'compact' ? <Text style={{ fontSize: 11, color: c.brandText, fontFamily: fonts.bold }}>Check-in</Text> : null}
                 {deload && d.getDay() === 1 && size !== 'compact' ? <Text style={{ fontSize: 11, color: c.warn, fontFamily: fonts.bold }}>Deload</Text> : null}
                 {size !== 'compact' && its.length > 2 ? <Text style={{ fontSize: 11, color: c.muted, fontFamily: fonts.medium }}>+{its.length - 2} more</Text> : null}
               </View>
@@ -280,6 +311,10 @@ export default function ClientCalendar() {
           <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c.warnSoft, borderWidth: 1, borderColor: c.line }} />
           <Small>Deload week</Small>
         </View>
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: c.warn }} />
+          <Small>Your note</Small>
+        </View>
       </View>
     </Card>
   );
@@ -288,28 +323,81 @@ export default function ClientCalendar() {
     <View style={{ gap: 16 }}>
       <Card>
         <H3>{longDate(sel)}</H3>
-        {items.length === 0 ? <Body>Nothing on this day yet. Add a session below.</Body> : null}
-        {items.map((x, n) => (
-          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderTopWidth: n ? 1 : 0, borderTopColor: c.line }}>
-            <View style={{ flex: 1 }}>
-              <BodyBold>{x.session.name}</BodyBold>
-              <Small>{x.planned ? 'On this date' : `Weekly: ${daysLabel(x.assignment!.days)}`}</Small>
-            </View>
-            {x.done ? <Tag label="Done" tone="ok" icon="check" /> : selected < todayIso ? <Tag label="Missed" tone="danger" /> : null}
-            {x.planned && !x.done ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Take ${x.session.name} off this day`} onPress={() => st.unplan(x.planned!.id)} style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="x" size={20} color={c.muted} />
-              </Pressable>
-            ) : null}
+        {items.length === 0 && !dayNotes.length && !dayWeeklies.length ? <Body>Nothing on this day yet. Add a session or a note below.</Body> : null}
+        {dayNotes.map((nt) => (
+          <View key={nt.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 10, borderRadius: 10, backgroundColor: c.warnSoft }}>
+            <Body style={{ flex: 1 }}>{nt.text}</Body>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Delete the note ${nt.text}`} onPress={() => st.removeCalendarNote(who.id, nt.id)} style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="x" size={20} color={c.muted} />
+            </Pressable>
           </View>
         ))}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.line }}>
-          <Toggle label="Deload week" value={(who.deloadWeeks ?? []).includes(weekStart)} onChange={(v) => st.setDeload(who.id, weekStart, v)} />
-          <View style={{ flex: 1 }}>
-            <BodyBold>Deload week</BodyBold>
-            <Small>Shows {who.firstName} it's a lighter week. Use "Deload version" on a session to make lighter copies to put on these days.</Small>
-          </View>
+        {items.map((x, n) => {
+          const changed = !!x.planned?.plan;
+          const open = !!x.done && openLog === x.done.id;
+          return (
+            <View key={n} style={{ gap: 8, paddingVertical: 6, borderTopWidth: n ? 1 : 0, borderTopColor: c.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                <View style={{ flex: 1 }}>
+                  <BodyBold>{x.session.name}</BodyBold>
+                  <Small>
+                    {x.planned ? 'On this date' : x.assignment ? `Weekly: ${daysLabel(x.assignment.days)}` : 'Done, not on the plan'}
+                    {changed ? ' · changed for this day' : ''}
+                  </Small>
+                </View>
+                {x.done ? <Tag label="Done" tone="ok" icon="check" /> : selected < todayIso ? <Tag label="Missed" tone="danger" /> : null}
+                {x.planned && !x.done ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Take ${x.session.name} off this day`} onPress={() => st.unplan(x.planned!.id)} style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="x" size={20} color={c.muted} />
+                  </Pressable>
+                ) : null}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {x.done ? (
+                  <Button small variant={open ? 'primary' : 'ghost'} icon="list" title={open ? 'Hide what they did' : 'See what they did'} onPress={() => setOpenLog(open ? null : x.done!.id)} />
+                ) : (
+                  <Button
+                    small
+                    variant="ghost"
+                    icon="dumbbell"
+                    title="Edit for this day"
+                    onPress={() => router.navigate({ pathname: '/coach/clients/[id]/day', params: { id: who.id, date: selected, session: x.session.id } } as never)}
+                  />
+                )}
+              </View>
+              {open && x.done ? <CheckInItem log={x.done} showClient={false} /> : null}
+            </View>
+          );
+        })}
+        {dayWeeklies.map((w) => (
+          <WeeklyItem key={w.id} w={w} showClient={false} />
+        ))}
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingTop: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+          <TextInput
+            value={noteText}
+            onChangeText={setNoteText}
+            placeholder="Add a note, e.g. Race day, Away, Extra run"
+            placeholderTextColor={c.muted}
+            style={[input, { flex: 1 }]}
+            accessibilityLabel="Note for this day"
+            onSubmitEditing={() => {
+              if (!noteText.trim()) return;
+              st.addCalendarNote(who.id, selected, noteText.trim());
+              setNoteText('');
+            }}
+          />
+          <Button
+            small
+            icon="plus"
+            title="Note"
+            disabled={!noteText.trim()}
+            onPress={() => {
+              st.addCalendarNote(who.id, selected, noteText.trim());
+              setNoteText('');
+            }}
+          />
         </View>
+        <DeloadPanel who={who} monday={weekStart} onMove={shiftWeek} />
         {weekDated ? (
           <View style={{ gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.line }}>
             <Small>
@@ -367,7 +455,7 @@ export default function ClientCalendar() {
       </Pressable>
       <View style={{ gap: 4 }}>
         <Title>{who.firstName}'s calendar</Title>
-        <Small>Plan as many weeks ahead as you like. {who.firstName} only sees Monday to Sunday of the current week.</Small>
+        <Small>Plan as many weeks ahead as you like. {who.firstName} only sees Monday to Sunday of the current week. Tap a past day to see what they did and their check-in. Notes are for you.</Small>
       </View>
       {size === 'wide' ? (
         <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>

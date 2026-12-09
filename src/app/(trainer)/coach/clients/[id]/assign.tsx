@@ -25,7 +25,7 @@ export default function AssignToClient() {
 
   const chosen = st.sessions.find((s) => s.id === sessionId);
   const mine = (sid: string) => st.assignments.find((a) => a.clientId === who.id && a.sessionId === sid);
-  const list = st.sessions.filter((s) => (!cat || s.category === cat) && (!q || s.name.toLowerCase().includes(q.toLowerCase())));
+  const list = st.sessions.filter((s) => !s.archived && (!cat || s.category === cat) && (!q || s.name.toLowerCase().includes(q.toLowerCase())));
   const input = { minHeight: 50, borderWidth: 1.5, borderColor: c.line, borderRadius: radius.md, paddingHorizontal: 12, fontFamily: fonts.body, fontSize: 16, color: c.ink, backgroundColor: c.surface } as const;
   const back = (
     <Pressable accessibilityRole="button" onPress={() => router.navigate(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>

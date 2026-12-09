@@ -136,6 +136,7 @@ export function CheckInItem({ log, showClient = true }: { log: SessionLog; showC
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button small variant="ghost" icon="send" title="Reply" onPress={() => setReplying(true)} />
             {!log.seenByTrainer ? <Button small variant="ghost" icon="check" title="Seen" onPress={() => st.markLogSeen(log.id)} /> : null}
+            {showClient ? <Button small variant="ghost" icon="cal" title="Calendar" onPress={() => router.navigate({ pathname: '/coach/clients/[id]/calendar', params: { id: who.id, week: log.date } } as never)} /> : null}
           </View>
         ) : null}
       </View>
@@ -191,11 +192,10 @@ export function WeeklyItem({ w, showClient = true }: { w: WeeklyCheckIn; showCli
             </View>
           );
         })}
-        {!w.seenByTrainer ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button small variant="ghost" icon="check" title="Seen" onPress={() => st.markWeeklySeen(w.id)} />
-          </View>
-        ) : null}
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {!w.seenByTrainer ? <Button small variant="ghost" icon="check" title="Seen" onPress={() => st.markWeeklySeen(w.id)} /> : <Tag label="Seen" tone="neutral" icon="check" />}
+          {showClient ? <Button small variant="ghost" icon="cal" title="Calendar" onPress={() => router.navigate({ pathname: '/coach/clients/[id]/calendar', params: { id: who.id, week: w.date } } as never)} /> : null}
+        </View>
       </View>
     </View>
   );

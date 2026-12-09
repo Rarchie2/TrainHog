@@ -44,7 +44,7 @@ export default function CheckIn() {
 
   if (!log) return null;
   const s = session(log.sessionId);
-  const exs = planFor(log.clientId, s.id).map((x) => exercise(x.exerciseId));
+  const exs = planFor(log.clientId, s.id, log.date).map((x) => exercise(x.exerciseId));
   const serious = (severity ?? 0) >= 7 || flags.length > 0;
   const painReady = !pain || (area && severity !== null);
   const canSend = feel !== null && effort !== null && pain !== null && painReady;

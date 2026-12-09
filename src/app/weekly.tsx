@@ -115,10 +115,13 @@ function Answer({ q, value, onChange }: { q: WeeklyQuestion; value: string | num
             );
           })}
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <Small>1 · {q.low}</Small>
-          <Small style={{ textAlign: 'right' }}>
-            {q.max} · {q.high}
+        {/* One line each so long descriptions always fit on a phone. */}
+        <View style={{ gap: 2 }}>
+          <Small>
+            <Text style={{ fontFamily: fonts.bold }}>1</Text> = {q.low}
+          </Small>
+          <Small>
+            <Text style={{ fontFamily: fonts.bold }}>{q.max}</Text> = {q.high}
           </Small>
         </View>
       </View>

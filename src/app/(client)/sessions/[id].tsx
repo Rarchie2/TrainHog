@@ -11,7 +11,7 @@ export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const st = useStore();
-  const { session, exercise, planFor } = useLookups();
+  const { session, exercise, planFor, sessionVideo } = useLookups();
   const { c } = useUI();
   const { size } = useLayout();
   const s = session(id);
@@ -22,7 +22,7 @@ export default function SessionDetail() {
 
   const overview = (
     <Card>
-      <Thumb label={s.name} duration="1:40" />
+      <Thumb label={s.name} videoUrl={sessionVideo(s.id)} />
       <Eyebrow color={c.brandText}>{s.category}</Eyebrow>
       <Title>{s.name}</Title>
       <Body>{s.purpose}</Body>
@@ -64,7 +64,7 @@ export default function SessionDetail() {
             const extra = [x.tempo ? `Tempo ${x.tempo}` : null, effortLabel(x)].filter(Boolean).join(' · ');
             return (
               <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.line }}>
-                <Thumb label={e.name} width={92} compact />
+                <Thumb label={e.name} width={92} compact videoUrl={e.videoUrl} playable />
                 <View style={{ flex: 1, gap: 2 }}>
                   <BodyBold>
                     {info ? `${info.letter}${info.index}` : i + 1}. {e.name}

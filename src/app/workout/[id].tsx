@@ -4,7 +4,7 @@ import { Linking, Pressable, ScrollView, Text, TextInput, Vibration, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { Body, BodyBold, Button, Card, Chip, Eyebrow, H3, Small, Tag, Thumb, Title, useLayout, useUI, VideoCredit } from '@/components/ui';
-import { CHANGE_LABELS, holdSeconds, prescription } from '@/data/format';
+import { CHANGE_LABELS, holdSeconds, paceLabel, prescription } from '@/data/format';
 import { useLookups, useStore } from '@/data/store';
 import { effortLabel, groupLabel, groups, restAfter, sectionLabel, sectionOf } from '@/data/structure';
 import type { ChangeKind, ExerciseChange } from '@/data/types';
@@ -205,8 +205,10 @@ export default function Workout() {
   const effort = effortLabel(cur);
   const numbers = [
     { label: grp?.kind === 'circuit' ? 'Rounds' : 'Sets', value: String(cur.sets) },
-    { label: cur.reps ? 'Reps' : secs !== undefined ? 'Hold' : 'Time', value: cur.reps ?? cur.time ?? '-' },
-    { label: 'Weight', value: cur.weight ?? 'Body' },
+    cur.distance
+      ? { label: 'Distance', value: cur.distance }
+      : { label: cur.reps ? 'Reps' : secs !== undefined && s.kind !== 'cv' ? 'Hold' : 'Time', value: cur.reps ?? cur.time ?? '-' },
+    ...(cur.pace ? [{ label: 'Pace', value: paceLabel(cur.pace) }] : s.kind === 'cv' && !cur.weight ? [] : [{ label: 'Weight', value: cur.weight ?? 'Body' }]),
     { label: 'Rest', value: rest ? `${rest}s` : 'None' },
     ...(cur.tempo ? [{ label: 'Tempo', value: cur.tempo }] : []),
     ...(effort ? [{ label: cur.effortScale ?? 'RPE', value: String(cur.effort) }] : []),
@@ -309,7 +311,7 @@ export default function Workout() {
 
   const video = (
     <View style={{ gap: 10 }}>
-      <Thumb label={e.name} duration={e.videoLength} />
+      <Thumb label={e.name} duration={e.videoLength || undefined} videoUrl={e.videoUrl} playable />
       <VideoCredit credit={e.videoCredit} />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Button small variant="ghost" icon="film" title={e.videoUrl ? 'Watch the video' : 'Video coming soon'} disabled={!e.videoUrl} onPress={() => e.videoUrl && Linking.openURL(e.videoUrl)} />
