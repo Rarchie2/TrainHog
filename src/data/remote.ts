@@ -85,12 +85,22 @@ export async function claimAccount(): Promise<Account | null> {
   };
 }
 
-async function all(table: string, order?: string): Promise<Row[]> {
-  let q = supabase!.from(table).select('*');
-  if (order) q = q.order(order, { ascending: false });
-  const { data, error } = await q;
-  if (error) throw new Error(`${table}: ${error.message}`);
-  return data ?? [];
+// The database hands back at most 1,000 rows per request, so read in pages
+// until a short page comes back. Without this, a busy table (goal ticks,
+// session logs, calendar days) would silently stop at 1,000 rows.
+// Pages need a fixed order, so `keys` (the table's unique columns) break ties.
+const PAGE = 1000;
+async function all(table: string, order?: string, keys: string[] = ['id']): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase!.from(table).select('*');
+    if (order) q = q.order(order, { ascending: false });
+    keys.forEach((k) => (q = q.order(k)));
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return rows;
+  }
 }
 
 // Everything this person may see (the database's rules do the filtering).
@@ -98,7 +108,7 @@ export async function loadAll(account: Account): Promise<LoadedData> {
   const [clients, priv, members, exercises, sessions, assignments, logs, pain, diary, replies, messages, bodyweights, lifts, weekly, posts, reactions, inPerson, planned, businesses, goalDays] =
     await Promise.all([
       all('clients'),
-      account.trainer ? all('client_private') : Promise.resolve([]),
+      account.trainer ? all('client_private', undefined, ['client_id']) : Promise.resolve([]),
       all('community_members'),
       all('exercises'),
       all('sessions'),
@@ -112,11 +122,11 @@ export async function loadAll(account: Account): Promise<LoadedData> {
       all('lifts'),
       all('weekly_checkins', 'created_at'),
       all('community_posts', 'created_at'),
-      all('post_reactions'),
+      all('post_reactions', undefined, ['post_id', 'client_id', 'emoji']),
       all('in_person'),
       all('planned_sessions'),
       all('businesses'),
-      all('goal_days').catch(() => []), // empty until migration 0006 is applied
+      all('goal_days', undefined, ['client_id', 'day']).catch(() => []), // empty until migration 0006 is applied
     ]);
 
   const lastLog = new Map<string, string>();
