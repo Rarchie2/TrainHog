@@ -13,6 +13,7 @@ it runs on demo data, so nothing breaks before setup.
 | Per-business branding (colours, logo) and video credits | `supabase/migrations/0004_branding.sql` |
 | Logo uploads (storage bucket, trainers write only their own folder) | `supabase/migrations/0005_logo_uploads.sql` |
 | Daily goals, goal ticks and deload weeks | `supabase/migrations/0006_daily_goals_deload.sql`. `clients.deload_weeks` holds `[{week, changes: ['sessions'\|'sets'\|'weight'], sessions?, note?}]`; older plain-date entries still read (see `src/data/deload.ts`), so no new migration was needed |
+| Tighter rules: clients change only their own settings, community posts stay in their business, helpers closed to signed-out people | `supabase/migrations/0008_tighten_security.sql` |
 | Connection | `src/config.ts` (project URL and publishable key) and `src/data/backend.ts` |
 | Loading and saving | `src/data/remote.ts`, used by `src/data/store.tsx` |
 | Sign-in screens | `src/components/SignIn.tsx` |
@@ -28,7 +29,7 @@ it runs on demo data, so nothing breaks before setup.
 
 ## Security in one paragraph
 
-Row-level security is on for every table. Trainers can read and write everything in their business. Clients can read only their own plan, history, messages and replies, plus the session library. They can add only their own sessions, check-ins, pain reports, diary notes, weigh-ins and community posts. Trainer notes live in `client_private`, which clients can't read. The community feed reads first names through the `community_members` view. A trigger stops clients changing their email, business or invite status.
+Row-level security is on for every table. Trainers can read and write everything in their business. Clients can read only their own plan, history, messages and replies, plus the session library. They can add only their own sessions, check-ins, pain reports, diary notes, weigh-ins and community posts. Trainer notes live in `client_private`, which clients can't read. The community feed reads first names through the `community_members` view. A trigger lets clients change only their own settings (easy view and community) on their client record; everything else on it is the trainer's (since 0008).
 
 ## Setup checklist (once)
 
