@@ -11,6 +11,7 @@ import { isoDate, longDate, monthName } from '@/data/sample';
 import { dayItems, isMissed, startOfWeek } from '@/data/selectors';
 import { useStore } from '@/data/store';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 const HEAD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -436,7 +437,7 @@ export default function ClientCalendar() {
             <View style={{ flex: 1 }}>
               <BodyBold>{s.name}</BodyBold>
               <Small>
-                {s.category} · {s.minutes} min
+                {s.programme && s.phase ? `${s.programme} phase ${s.phase} · ` : ""}{s.minutes} min
               </Small>
             </View>
             <Icon name="plus" size={22} color={c.brandText} />
@@ -449,7 +450,7 @@ export default function ClientCalendar() {
 
   return (
     <Page>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>{who.firstName}</BodyBold>
       </Pressable>

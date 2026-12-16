@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { Icon } from '@/components/Icon';
@@ -7,6 +6,7 @@ import { useStore } from '@/data/store';
 import { cleanVideoUrl, EXERCISE_CATEGORIES } from '@/data/structure';
 import type { Exercise, ExerciseCategory } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Hogan's exercise library: add exercises by typing, sort them into
 // categories, and paste in a video link once it's filmed.
@@ -29,7 +29,7 @@ export default function ExerciseLibrary() {
 
   return (
     <Page maxWidth={900}>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Sessions</BodyBold>
       </Pressable>

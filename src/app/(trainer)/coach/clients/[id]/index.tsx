@@ -11,6 +11,7 @@ import { Avatar, Body, BodyBold, Button, Card, Columns, H3, Page, Small, Tag, Ti
 import { onDay, useClientData } from '@/data/selectors';
 import { useStore } from '@/data/store';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 export default function ClientDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -156,7 +157,7 @@ export default function ClientDetail() {
             <View style={{ flex: 1 }}>
               <BodyBold>{session.name}</BodyBold>
               <Small>
-                {session.category} · {daysLabel(assignment.days)}
+                {daysLabel(assignment.days)}
               </Small>
             </View>
             {assignment.isNew ? <Tag label="New" tone="warn" /> : null}
@@ -166,7 +167,7 @@ export default function ClientDetail() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button small variant="ghost" icon="cal" title="Days" onPress={() => router.navigate(`/coach/clients/${who.id}/assign?session=${session.id}`)} />
-            <Button small variant="ghost" title={assignment.plan ? 'Edit numbers' : 'Set numbers'} onPress={() => router.navigate(`/coach/clients/${who.id}/plan/${assignment.id}`)} />
+            <Button small variant="ghost" title={assignment.plan ? `Edit ${who.firstName}'s version` : `Edit for ${who.firstName}`} onPress={() => router.navigate(`/coach/clients/${who.id}/plan/${assignment.id}`)} />
           </View>
         </View>
       ))}
@@ -230,7 +231,7 @@ export default function ClientDetail() {
 
   return (
     <Page>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/coach/clients')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack('/coach/clients')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Clients</BodyBold>
       </Pressable>

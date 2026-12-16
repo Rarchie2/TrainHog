@@ -36,7 +36,7 @@ export const KIND_LABEL: Record<SessionKind, string> = { weights: 'Weights sessi
 export function sectionLabel(id: SectionId, kind: SessionKind = 'weights'): string {
   switch (id) {
     case 'cv-warmup': return 'CV warm up';
-    case 'mobility': return 'Standard mobility warm up';
+    case 'mobility': return 'Warm up';
     case 'specific-mobility': return 'Specific mobility warm up';
     case 'drills': return 'Drills';
     case 'main': return kind === 'cv' ? 'Main CV session' : 'Main session';
@@ -56,6 +56,10 @@ export const SECTION_HINT: Partial<Record<SectionId, ExerciseCategory[]>> = {
 };
 
 export const sectionOf = (x: SessionExercise): SectionId => x.section ?? 'main';
+
+// Everything before the main session counts as the warm up.
+const WARM_UP: SectionId[] = ['cv-warmup', 'mobility', 'specific-mobility', 'drills'];
+export const isWarmUp = (x: SessionExercise) => WARM_UP.includes(sectionOf(x));
 
 // Keep exercises grouped by part, in part order, without reshuffling within a part.
 export function sortBySection(items: SessionExercise[]): SessionExercise[] {

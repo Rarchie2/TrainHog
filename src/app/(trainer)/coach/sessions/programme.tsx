@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, Toggle, useUI } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Assign one phase of a phased programme (e.g. Shoulder mobility phase 2) to
 // the clients Hogan picks. Nobody else sees it.
@@ -28,7 +29,7 @@ export default function AssignProgramme() {
 
   return (
     <Page maxWidth={860}>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Sessions</BodyBold>
       </Pressable>
@@ -49,7 +50,7 @@ export default function AssignProgramme() {
           <Body>The sessions are in their list now. Put them on days from each client's calendar.</Body>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
             {who.length === 1 ? <Button small title="Open their calendar" onPress={() => router.navigate(`/coach/clients/${who[0]}/calendar`)} /> : null}
-            <Button small variant="ghost" title="Back to sessions" onPress={() => router.navigate('/coach/sessions')} />
+            <Button small variant="ghost" title="Back to sessions" onPress={() => goBack('/coach/sessions')} />
           </View>
         </Card>
       ) : (

@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { CATEGORIES, DayPicker, daysLabel, SameDayNote } from '@/components/Assign';
+import { DayPicker, daysLabel, SameDayNote } from '@/components/Assign';
 import { Icon } from '@/components/Icon';
-import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, useUI } from '@/components/ui';
+import { Body, BodyBold, Button, Card, H3, Page, Small, Tag, Title, useUI } from '@/components/ui';
 import { useStore } from '@/data/store';
-import type { Category } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Assign a session to one client in three clear steps:
 // 1 pick a session from the library, 2 pick the days, 3 set their numbers.
@@ -19,16 +19,15 @@ export default function AssignToClient() {
   const existing = st.assignments.find((a) => a.clientId === id && a.sessionId === sessionId);
   const [days, setDays] = useState<string[]>(existing?.days ?? []);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<Category | null>(null);
   const [done, setDone] = useState(false);
   if (!who) return <Page><Body>Client not found.</Body></Page>;
 
   const chosen = st.sessions.find((s) => s.id === sessionId);
   const mine = (sid: string) => st.assignments.find((a) => a.clientId === who.id && a.sessionId === sid);
-  const list = st.sessions.filter((s) => !s.archived && (!cat || s.category === cat) && (!q || s.name.toLowerCase().includes(q.toLowerCase())));
+  const list = st.sessions.filter((s) => !s.archived && (!q || s.name.toLowerCase().includes(q.toLowerCase())));
   const input = { minHeight: 50, borderWidth: 1.5, borderColor: c.line, borderRadius: radius.md, paddingHorizontal: 12, fontFamily: fonts.body, fontSize: 16, color: c.ink, backgroundColor: c.surface } as const;
   const back = (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="button" onPress={() => goBack(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
       <Icon name="back" size={22} color={c.brandText} />
       <BodyBold color={c.brandText}>{who.firstName}</BodyBold>
     </Pressable>
@@ -49,7 +48,7 @@ export default function AssignToClient() {
           </Body>
           <Small>Step 3 (optional): set {who.firstName}'s own sets, reps, weight and rest. Otherwise they get the session's numbers.</Small>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {a ? <Button small icon="dumbbell" title={`Set ${who.firstName}'s numbers`} onPress={() => router.navigate(`/coach/clients/${who.id}/plan/${a.id}`)} /> : null}
+            {a ? <Button small icon="dumbbell" title={`Edit it for ${who.firstName}`} onPress={() => router.navigate(`/coach/clients/${who.id}/plan/${a.id}`)} /> : null}
             <Button
               small
               variant="ghost"
@@ -61,7 +60,7 @@ export default function AssignToClient() {
                 setDays([]);
               }}
             />
-            <Button small variant="ghost" title={`Back to ${who.firstName}`} onPress={() => router.navigate(`/coach/clients/${who.id}`)} />
+            <Button small variant="ghost" title={`Back to ${who.firstName}`} onPress={() => goBack(`/coach/clients/${who.id}`)} />
           </View>
         </Card>
       </Page>
@@ -86,7 +85,7 @@ export default function AssignToClient() {
             <View style={{ flex: 1 }}>
               <BodyBold>{chosen.name}</BodyBold>
               <Small>
-                {chosen.category} · {chosen.minutes} min · {chosen.exercises.length} exercises
+                {chosen.minutes} min · {chosen.exercises.length} exercises
               </Small>
             </View>
             <Button small variant="ghost" title="Change" onPress={() => setSessionId(undefined)} />
@@ -94,12 +93,6 @@ export default function AssignToClient() {
         ) : (
           <>
             <TextInput value={q} onChangeText={setQ} placeholder="Search your sessions" placeholderTextColor={c.muted} style={input} accessibilityLabel="Search sessions" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Chip label="All" on={!cat} onPress={() => setCat(null)} />
-              {CATEGORIES.map((x) => (
-                <Chip key={x} label={x} on={cat === x} onPress={() => setCat(cat === x ? null : x)} />
-              ))}
-            </View>
             {list.map((s) => {
               const a = mine(s.id);
               return (
@@ -116,7 +109,7 @@ export default function AssignToClient() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <BodyBold>{s.name}</BodyBold>
                     <Small>
-                      {s.category} · {s.minutes} min · {s.exercises.length} exercises
+                      {s.programme && s.phase ? `${s.programme} phase ${s.phase} · ` : ""}{s.minutes} min · {s.exercises.length} exercises
                     </Small>
                   </View>
                   {a ? <Tag label={`Has it: ${daysLabel(a.days)}`} tone="neutral" /> : null}

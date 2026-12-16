@@ -10,6 +10,7 @@ import { useMe, useStore } from '@/data/store';
 
 const isLiveCapable = !!supabase;
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 function Row({ title, sub, children, onPress }: { title: string; sub?: string; children?: React.ReactNode; onPress?: () => void }) {
   const { c } = useUI();
@@ -127,7 +128,7 @@ export default function Me() {
                   <Button key={x.id} small variant={x.id === me.id ? 'primary' : 'ghost'} title={x.firstName} onPress={() => st.setClient(x.id)} />
                 ))}
               </View>
-              <Button small variant="outline" icon="inbox" title="Back to my dashboard" onPress={() => router.navigate('/coach')} />
+              <Button small variant="outline" icon="inbox" title="Back to my dashboard" onPress={() => goBack('/coach')} />
             </>
           ) : null}
           <Button small variant="ghost" title="Sign out" onPress={st.signOut} />

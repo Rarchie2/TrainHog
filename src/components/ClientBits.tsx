@@ -47,7 +47,7 @@ export function MobileTopBar({ initials }: { initials: string }) {
   );
 }
 
-export function SessionCard({ session, assignment, onPress }: { session: Session; assignment?: Assignment; onPress?: () => void }) {
+export function SessionCard({ session, assignment, onPress, when }: { session: Session; assignment?: Assignment; onPress?: () => void; when?: string }) {
   const { c } = useUI();
   const { sessionVideo } = useLookups();
   return (
@@ -70,6 +70,7 @@ export function SessionCard({ session, assignment, onPress }: { session: Session
       <Thumb label={session.name} width={112} compact videoUrl={sessionVideo(session.id)} />
       <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
         <BodyBold numberOfLines={2}>{session.name}</BodyBold>
+        {when ? <Small color={c.brandText}>{when}</Small> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>
           <Meta icon="clock" text={`${session.minutes} min`} />
           <Meta text={session.equipment} />

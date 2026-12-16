@@ -6,6 +6,7 @@ import { prescription } from '@/data/format';
 import { useLookups, useMe, useStore } from '@/data/store';
 import { bySection, effortLabel, groupLabel, groups, sectionLabel } from '@/data/structure';
 import { TOUCH } from '@/theme';
+import { goBackInHistory } from '@/data/nav';
 
 export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,7 +24,7 @@ export default function SessionDetail() {
   const overview = (
     <Card>
       <Thumb label={s.name} videoUrl={sessionVideo(s.id)} />
-      <Eyebrow color={c.brandText}>{s.category}</Eyebrow>
+      {s.programme ? <Eyebrow color={c.brandText}>{s.phase ? `${s.programme} · phase ${s.phase}` : s.programme}</Eyebrow> : null}
       <Title>{s.name}</Title>
       <Body>{s.purpose}</Body>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
@@ -89,7 +90,7 @@ export default function SessionDetail() {
 
   return (
     <Page maxWidth={1100}>
-      <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/sessions'))} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBackInHistory('/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>My sessions</BodyBold>
       </Pressable>

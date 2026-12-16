@@ -9,6 +9,7 @@ import { Body, BodyBold, Button, Card, Chip, Face, FEEL_LABELS, H2, H3, Small, T
 import { useLookups, useMe, useStore } from '@/data/store';
 import type { Feel, PainReport } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBackInHistory } from '@/data/nav';
 
 const RED_FLAGS = ['I had a fall', 'Chest pain', 'Dizzy or faint', 'Very short of breath'];
 
@@ -104,7 +105,7 @@ export default function CheckIn() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18, paddingBottom: 12, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Do this later" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Do this later" onPress={() => goBackInHistory('/')} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
           <Icon name="x" size={26} color={c.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>

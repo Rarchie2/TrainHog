@@ -1,4 +1,5 @@
-import React from 'react';
+import { usePathname } from 'expo-router';
+import React, { useEffect, useRef } from 'react';
 import {
   Image,
   Linking,
@@ -13,6 +14,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { notePage, rememberScroll, takeRestore } from '@/data/nav';
 import { useMe, useStore } from '@/data/store';
 import type { Category, Feel } from '@/data/types';
 import { BREAKPOINTS, fonts, radius, TOUCH, type Palette } from '@/theme';
@@ -403,8 +405,27 @@ export function Page({ children, maxWidth = 1240, gap = 20 }: { children: React.
   const { size } = useLayout();
   const { c } = useUI();
   const pad = size === 'wide' ? 40 : size === 'medium' ? 28 : 18;
+  // Coming back to a page picks up where it was scrolled to.
+  const path = usePathname();
+  const scroller = useRef<ScrollView>(null);
+  const restore = useRef<number | undefined | null>(null);
+  if (restore.current === null) restore.current = takeRestore(path);
+  useEffect(() => notePage(path), [path]);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: size === 'compact' ? 12 : 28, paddingBottom: 40 }}>
+    <ScrollView
+      ref={scroller}
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ paddingHorizontal: pad, paddingTop: size === 'compact' ? 12 : 28, paddingBottom: 40 }}
+      scrollEventThrottle={100}
+      onScroll={(e) => rememberScroll(path, e.nativeEvent.contentOffset.y)}
+      onContentSizeChange={(_, h) => {
+        const y = restore.current;
+        if (y && h > y) {
+          scroller.current?.scrollTo({ y, animated: false });
+          restore.current = undefined;
+        }
+      }}
+    >
       <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap }}>{children}</View>
     </ScrollView>
   );
