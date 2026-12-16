@@ -142,7 +142,7 @@ export default function Inbox() {
       </Card>
       <Card>
         <SectionHead title="Gone quiet" />
-        {quiet.length === 0 ? <Small>Everyone has trained this week.</Small> : null}
+        {quiet.length === 0 ? <Small>Everyone has been active this week.</Small> : null}
         {quiet.map((x) => (
           <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Avatar initials={x.initials} size={40} />
@@ -150,7 +150,7 @@ export default function Inbox() {
               <BodyBold>
                 {x.firstName} {x.lastName}
               </BodyBold>
-              <Small>Last session {x.lastActive}</Small>
+              <Small>Last active {x.lastActive.toLowerCase()}</Small>
             </View>
             {nudged.includes(x.id) ? (
               <Tag label="Nudged" tone="ok" icon="check" />
