@@ -87,7 +87,7 @@ export default function CheckIn() {
           <Title center>Sent to Hogan</Title>
           <Body center>
             {pain
-              ? "Hogan has been alerted about the pain straight away. He'll get back to you. Rest that area until you hear from him."
+              ? "Hogan has been told about the pain and will get back to you. Rest that area until you hear from him."
               : 'Nice work today. Hogan will see how it went and may leave you a note in your diary.'}
           </Body>
           {serious ? <SafetyBox /> : null}

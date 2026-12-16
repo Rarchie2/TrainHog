@@ -80,6 +80,10 @@ const SAVED_KEY = 'trainhog.saved.v1';
 type Saved = Pick<State, 'weeklyDoneOn' | 'weeklyPromptSeen'>;
 
 const newId = () => uuid();
+// A new assignment starts today, so earlier days this week don't show as missed.
+const newAssignment = (clientId: ID, sessionId: ID, days: string[]): Assignment => ({
+  id: newId(), clientId, sessionId, days, isNew: true, createdOn: seed.isoDate(new Date()),
+});
 
 // "Upper body" -> "Upper body (2)", "Upper body (2)" -> "Upper body (3)".
 function nextName(name: string, taken: string[]) {
@@ -445,7 +449,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saveSession = useCallback(
     (session: Omit<Session, 'id' | 'businessId' | 'updated'>, assignTo: ID[], days: string[] = []) => {
       const s1: Session = { ...session, id: newId(), businessId: ref.current.account?.businessId ?? 'b1', updated: 'Just now' };
-      const added: Assignment[] = assignTo.map((clientId) => ({ id: newId(), clientId, sessionId: s1.id, days, isNew: true }));
+      const added = assignTo.map((clientId) => newAssignment(clientId, s1.id, days));
       set((s) => ({ ...s, sessions: [...s.sessions, s1], assignments: [...s.assignments, ...added] }));
       remote(async () => {
         await save.session(biz(), s1);
@@ -501,7 +505,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (clientId: ID, sessionId: ID, days: string[] = []) => {
       const existing = ref.current.assignments.find((a) => a.clientId === clientId && a.sessionId === sessionId);
       if (existing) return updateAssignment(existing.id, { days, isNew: true });
-      const a: Assignment = { id: newId(), clientId, sessionId, days, isNew: true };
+      const a = newAssignment(clientId, sessionId, days);
       set((s) => ({ ...s, assignments: [...s.assignments, a] }));
       remote(() => save.assignment(biz(), a));
     },
