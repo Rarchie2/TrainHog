@@ -7,13 +7,12 @@ import { SessionPlanEditor } from '@/components/SessionPlanEditor';
 import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, useUI } from '@/components/ui';
 import { goBack } from '@/data/nav';
 import { useStore } from '@/data/store';
-import { groups, isWarmUp, KIND_LABEL, KIND_SECTIONS, sectionOf } from '@/data/structure';
+import { groups, KIND_LABEL, KIND_SECTIONS, sectionOf } from '@/data/structure';
 import type { Category, SessionExercise, SessionKind } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
 
-// Hogan builds a session as one numbered list: the warm up first (every session
-// has one), then the rest in the order the client does it. Sets the numbers,
-// joins supersets and circuits, and assigns it.
+// Hogan builds a session as one numbered list in the order the client does it,
+// sets the numbers, joins supersets and circuits, and assigns it.
 // ?edit=<id> changes a session in place; ?from=<id> starts from a copy.
 export default function NewSession() {
   const { from, edit, client } = useLocalSearchParams<{ from?: string; edit?: string; client?: string }>();
@@ -31,7 +30,6 @@ export default function NewSession() {
   const [days, setDays] = useState<string[]>([]);
   const [saved, setSaved] = useState<string | null>(null);
 
-  const hasWarmUp = items.some(isWarmUp);
   const g = groups(items);
   const minutes = Math.max(5, Math.round(items.reduce((t, x, i) => t + x.sets * (45 + (g[i] && g[i]!.index < g[i]!.size ? 0 : x.restSec)), 0) / 60));
   // A CV session has no CV warm up or finisher, so move those into the nearest part.
@@ -106,7 +104,7 @@ export default function NewSession() {
       {items.length === 0 && !editing ? (
         <Card tone="soft">
           <H3>Or start from a preset session</H3>
-          <Small>Copies its warm up, exercises and numbers in, then change whatever you like.</Small>
+          <Small>Copies its exercises and numbers in, then change whatever you like.</Small>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {st.sessions.filter((x) => !x.archived).map((x) => (
               <Chip
@@ -122,7 +120,7 @@ export default function NewSession() {
           </View>
         </Card>
       ) : null}
-      <SessionPlanEditor items={items} onChange={setItems} kind={kind} requireWarmUp />
+      <SessionPlanEditor items={items} onChange={setItems} kind={kind} />
       {editing ? null : (
         <Card>
           <H3>Assign to (optional)</H3>
@@ -149,8 +147,8 @@ export default function NewSession() {
       <Button
         full
         icon="check"
-        title={!name.trim() ? 'Add a session name' : !hasWarmUp ? 'Add a warm up first' : editing ? 'Save changes' : 'Save session'}
-        disabled={!name.trim() || !hasWarmUp}
+        title={!name.trim() ? 'Add a session name' : items.length === 0 ? 'Add at least one exercise' : editing ? 'Save changes' : 'Save session'}
+        disabled={!name.trim() || items.length === 0}
         onPress={() => {
           const body = {
             name: name.trim(),
