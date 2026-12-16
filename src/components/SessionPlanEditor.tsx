@@ -10,23 +10,19 @@ import { NumbersEditor } from './NumbersEditor';
 import { Body, BodyBold, Button, Card, Chip, H3, Small, Tag, useUI } from './ui';
 
 // The session as one numbered list, in the order the client does it.
-// The warm up sits at the top; everything else follows in number order.
-// Tap a number to move an exercise to another place in the list.
+// New exercises go on the end; tap a number to move one to another place.
 // Used to build a session, and to change one for a single client or day.
-export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan', requireWarmUp }: {
+export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan' }: {
   items: SessionExercise[];
   onChange: (next: SessionExercise[]) => void;
   kind: SessionKind;
   title?: string;
-  requireWarmUp?: boolean;
 }) {
   const st = useStore();
   const { c } = useUI();
   const [openRow, setOpenRow] = useState<number | null>(null);
   const [moving, setMoving] = useState<number | null>(null);
   const [q, setQ] = useState('');
-  const hasWarmUp = items.some(isWarmUp);
-  const [asWarmUp, setAsWarmUp] = useState(!hasWarmUp);
   const g = groups(items);
   const minutes = Math.max(5, Math.round(items.reduce((t, x, i) => t + x.sets * (45 + (g[i] && g[i]!.index < g[i]!.size ? 0 : x.restSec)), 0) / 60));
   const query = q.trim().toLowerCase();
@@ -49,17 +45,8 @@ export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan
     setOpenRow(openRow === from ? to : null);
   };
   const add = (exerciseId: string) => {
-    const warm = asWarmUp;
-    const x: SessionExercise = { exerciseId, section: warm ? 'mobility' : undefined, sets: warm ? 1 : 3, reps: '10', restSec: warm ? 0 : 60 };
-    // A warm up goes after the other warm ups; anything else goes on the end.
-    let at = items.length;
-    if (warm) {
-      const last = items.map(isWarmUp).lastIndexOf(true);
-      at = last + 1;
-    }
-    onChange([...items.slice(0, at), x, ...items.slice(at)]);
+    onChange([...items, { exerciseId, sets: 3, reps: '10', restSec: 60 }]);
     setQ('');
-    if (warm) setAsWarmUp(true);
   };
 
   const row = (x: SessionExercise, i: number) => {
@@ -122,12 +109,6 @@ export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan
         ) : null}
         {open ? (
           <View style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              <Small>Part of the</Small>
-              <Chip label="Warm up" on={isWarmUp(x)} onPress={() => update(i, { section: 'mobility' })} />
-              <Chip label="Main session" on={part === 'main'} onPress={() => update(i, { section: undefined })} />
-              <Chip label="Cool down" on={part === 'cooldown'} onPress={() => update(i, { section: 'cooldown' })} />
-            </View>
             <NumbersEditor
               x={x}
               name={e?.name ?? 'this exercise'}
@@ -156,16 +137,10 @@ export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan
         <H3>{title}</H3>
         {items.length ? <Small>About {minutes} min</Small> : null}
       </View>
-      {items.length === 0 ? <Body>Start with the warm up: search for an exercise below and tap it to add it. Then add the rest of the session in order.</Body> : null}
-      {requireWarmUp && items.length > 0 && !hasWarmUp ? <Tag label="Every session needs a warm up. Add one below." tone="warn" icon="alert" /> : null}
+      {items.length === 0 ? <Body>Search for an exercise below and tap it to add it. Add them in the order the client does them.</Body> : null}
       {items.map(row)}
       <View style={{ gap: 8, paddingTop: 12, borderTopWidth: items.length ? 1 : 0, borderTopColor: c.line }}>
         <BodyBold>Add an exercise</BodyBold>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <Small>Add as</Small>
-          <Chip label="Warm up" on={asWarmUp} onPress={() => setAsWarmUp(true)} />
-          <Chip label="Main session" on={!asWarmUp} onPress={() => setAsWarmUp(false)} />
-        </View>
         <TextInput value={q} onChangeText={setQ} placeholder="Search, e.g. squat, row, glutes" placeholderTextColor={c.muted} style={input} accessibilityLabel="Search exercises" />
         {matches.map((e) => (
           <Pressable
@@ -189,7 +164,7 @@ export function SessionPlanEditor({ items, onChange, kind, title = 'Session plan
             icon="plus"
             title={`Add "${q.trim()}" as a new exercise`}
             onPress={() => {
-              const e = st.addExercise({ name: q.trim().replace(/^./, (ch) => ch.toUpperCase()), category: asWarmUp ? 'Dynamic stretches' : undefined, coachingNotes: '' });
+              const e = st.addExercise({ name: q.trim().replace(/^./, (ch) => ch.toUpperCase()), coachingNotes: '' });
               add(e.id);
             }}
           />
