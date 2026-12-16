@@ -1,14 +1,14 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/Icon';
-import { NumbersEditor } from '@/components/NumbersEditor';
-import { Body, BodyBold, Button, Card, Page, Small, Tag, Title, useUI } from '@/components/ui';
+import { SessionPlanEditor } from '@/components/SessionPlanEditor';
+import { Body, BodyBold, Button, Page, Small, Tag, Title, useUI } from '@/components/ui';
 import { longDate } from '@/data/sample';
 import { useLookups, useStore } from '@/data/store';
-import { groupLabel, groups, sectionLabel, sectionOf } from '@/data/structure';
 import type { SessionExercise } from '@/data/types';
-import { fonts, TOUCH } from '@/theme';
+import { TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Hogan changes a session for one client on one day: one more rep, a bit
 // more weight, a faster pace. The session itself, and every other day, stay
@@ -16,7 +16,7 @@ import { fonts, TOUCH } from '@/theme';
 export default function DayPlan() {
   const { id, date, session: sessionId } = useLocalSearchParams<{ id: string; date: string; session: string }>();
   const st = useStore();
-  const { exercise, session, planFor } = useLookups();
+  const { session, planFor } = useLookups();
   const { c } = useUI();
   const who = st.clients.find((x) => x.id === id);
   const row = st.planned.find((p) => p.clientId === id && p.sessionId === sessionId && p.date === date);
@@ -24,13 +24,8 @@ export default function DayPlan() {
   const [saved, setSaved] = useState(false);
   const s = session(sessionId);
   if (!who || !s || !date) return <Page><Body>That session could not be found.</Body></Page>;
-  const g = groups(items);
-  const update = (i: number, patch: Partial<SessionExercise>) => {
-    setItems(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-    setSaved(false);
-  };
   const day = new Date(date + 'T12:00:00');
-  const back = () => router.navigate({ pathname: '/coach/clients/[id]/calendar', params: { id: who.id, week: date } } as never);
+  const back = () => goBack(`/coach/clients/${who.id}/calendar?week=${date}`);
 
   return (
     <Page maxWidth={860}>
@@ -47,24 +42,10 @@ export default function DayPlan() {
         </Small>
         {row?.plan ? <Tag label="Already changed for this day" tone="warn" /> : null}
       </View>
-      <Card>
-        {items.map((x, i) => {
-          const e = exercise(x.exerciseId);
-          const info = g[i];
-          return (
-            <View key={i} style={{ gap: 10, paddingTop: i ? 14 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={{ fontFamily: fonts.heavy, color: c.brandText, fontSize: 16 }}>{i + 1}</Text>
-                <View style={{ flex: 1 }}>
-                  <BodyBold>{e.name}</BodyBold>
-                  <Small>{[sectionLabel(sectionOf(x), s.kind), info ? groupLabel(info) : null].filter(Boolean).join(' · ')}</Small>
-                </View>
-              </View>
-              <NumbersEditor x={x} name={e.name} kind={s.kind} onChange={(patch) => update(i, patch)} restNote={info && info.index < info.size ? `No rest: straight into the next exercise in the ${info.kind}.` : undefined} />
-            </View>
-          );
-        })}
-      </Card>
+      <SessionPlanEditor items={items} onChange={(next) => {
+          setItems(next);
+          setSaved(false);
+        }} kind={s.kind ?? 'weights'} title={`${who.firstName}'s version`} />
       <View style={{ gap: 10 }}>
         <Button
           full
@@ -75,7 +56,7 @@ export default function DayPlan() {
             setSaved(true);
           }}
         />
-        {saved ? <Tag label={`Saved. ${who.firstName} sees these numbers on that day.`} tone="ok" icon="check" /> : null}
+        {saved ? <Tag label={`Saved. ${who.firstName} sees this version on that day.`} tone="ok" icon="check" /> : null}
         {row?.plan ? (
           <Button
             full

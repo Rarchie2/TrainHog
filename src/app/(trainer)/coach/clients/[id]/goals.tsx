@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { GoalsWeek } from '@/components/Goals';
@@ -10,6 +10,7 @@ import { GOAL_KINDS, goalTitle, MEAL_CHOICES } from '@/data/goals';
 import { useStore } from '@/data/store';
 import type { DailyGoal } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Hogan picks this client's daily goals and the numbers. The client just
 // ticks Hit or not each day (meals: one tick per meal).
@@ -33,7 +34,7 @@ export default function ClientGoals() {
 
   return (
     <Page maxWidth={860}>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack(`/coach/clients/${who.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>{who.firstName}</BodyBold>
       </Pressable>

@@ -10,6 +10,7 @@ import { useClientData } from '@/data/selectors';
 import { useLookups, useStore } from '@/data/store';
 import type { SessionLog } from '@/data/types';
 import { TOUCH } from '@/theme';
+import { goBackInHistory } from '@/data/nav';
 
 const WEEK = 7 * 1440;
 
@@ -83,7 +84,7 @@ export default function ClientWeek() {
 
   return (
     <Page maxWidth={1100}>
-      <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/coach'))} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBackInHistory('/coach')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Back</BodyBold>
       </Pressable>

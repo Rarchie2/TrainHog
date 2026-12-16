@@ -7,6 +7,7 @@ import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Tag, Title, useUI 
 import { prescription } from '@/data/format';
 import { useLookups, useStore } from '@/data/store';
 import { TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 // Assign a ready-made session from the library to one or more clients.
 export default function AssignSession() {
@@ -24,14 +25,14 @@ export default function AssignSession() {
 
   return (
     <Page maxWidth={860}>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Sessions</BodyBold>
       </Pressable>
       <View style={{ gap: 4 }}>
         <Title>Assign {s.name}</Title>
         <Small>
-          {s.category} · {s.minutes} min · {s.exercises.length} exercises
+          {s.minutes} min · {s.exercises.length} exercises
         </Small>
       </View>
       {done ? (
@@ -42,8 +43,16 @@ export default function AssignSession() {
           </View>
           <Body>They'll see it marked "New from Hogan" on {daysLabel(days).toLowerCase()}. Set anyone's own numbers from their client page.</Body>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            <Button small title="Back to sessions" onPress={() => router.navigate('/coach/sessions')} />
+            <Button small title="Back to sessions" onPress={() => goBack('/coach/sessions')} />
             {who.length === 1 ? <Button small variant="ghost" title="Open client page" onPress={() => router.navigate(`/coach/clients/${who[0]}`)} /> : null}
+          </View>
+          <Small>Need it a bit different for someone? Change exercises or numbers just for them. The preset stays the same for everyone else.</Small>
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            {who.map((cid) => {
+              const a = has(cid);
+              const person = st.clients.find((x) => x.id === cid);
+              return a && person ? <Button key={cid} small variant="outline" icon="dumbbell" title={`Edit for ${person.firstName}`} onPress={() => router.navigate(`/coach/clients/${cid}/plan/${a.id}`)} /> : null;
+            })}
           </View>
         </Card>
       ) : (

@@ -8,6 +8,7 @@ import { useMe, useStore } from '@/data/store';
 import type { WeeklyAnswer } from '@/data/types';
 import { WEEKLY_INTRO, WEEKLY_QUESTIONS, WEEKLY_TITLE, type WeeklyQuestion } from '@/data/weekly';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBackInHistory } from '@/data/nav';
 
 // The weekly check-in form. Questions come from src/data/weekly.ts.
 
@@ -46,7 +47,7 @@ export default function Weekly() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18, paddingBottom: 12, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Do this later" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Do this later" onPress={() => goBackInHistory('/')} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
           <Icon name="x" size={26} color={c.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>

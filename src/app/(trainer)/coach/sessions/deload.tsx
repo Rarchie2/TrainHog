@@ -6,6 +6,7 @@ import { Body, BodyBold, Button, Card, Chip, H3, Page, Small, Title, Toggle, use
 import { useLookups, useStore } from '@/data/store';
 import { lighterWeight } from '@/data/structure';
 import { TOUCH } from '@/theme';
+import { goBack } from '@/data/nav';
 
 const PERCENTS = [30, 40, 50, 60];
 
@@ -32,7 +33,7 @@ export default function DeloadVersion() {
 
   return (
     <Page maxWidth={760}>
-      <Pressable accessibilityRole="button" onPress={() => router.navigate('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" onPress={() => goBack('/coach/sessions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: TOUCH, alignSelf: 'flex-start' }}>
         <Icon name="back" size={22} color={c.brandText} />
         <BodyBold color={c.brandText}>Sessions</BodyBold>
       </Pressable>

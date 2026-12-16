@@ -9,6 +9,7 @@ import { useLookups, useStore } from '@/data/store';
 import { effortLabel, groupLabel, groups, restAfter, sectionLabel, sectionOf } from '@/data/structure';
 import type { ChangeKind, ExerciseChange } from '@/data/types';
 import { fonts, radius, TOUCH } from '@/theme';
+import { goBackInHistory } from '@/data/nav';
 
 // One exercise per screen, big Done and Skip buttons, and a rest timer.
 export default function Workout() {
@@ -109,7 +110,7 @@ export default function Workout() {
   const topBar = (
     <View style={{ paddingHorizontal: 18, paddingTop: insets.top + 10, paddingBottom: 12, gap: 10, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Leave session" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Leave session" onPress={() => goBackInHistory('/')} style={{ minWidth: TOUCH, minHeight: TOUCH, justifyContent: 'center' }}>
           <Icon name="x" size={26} color={c.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>

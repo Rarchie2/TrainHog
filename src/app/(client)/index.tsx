@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { CategoryTile, MessageCard, MobileTopBar, WeeklyCard, WeeklyPrompt } from '@/components/ClientBits';
+import { MessageCard, MobileTopBar, WeeklyCard, WeeklyPrompt } from '@/components/ClientBits';
 import { TodayGoals } from '@/components/Goals';
 import { Icon } from '@/components/Icon';
 import { ProgressCard } from '@/components/Progress';
@@ -27,8 +27,8 @@ import {
   useUI,
 } from '@/components/ui';
 import { deloadFor, deloadLines, plusWeeks } from '@/data/deload';
-import { isoDate, longDate } from '@/data/sample';
-import { greeting, startOfWeek, useClientData } from '@/data/selectors';
+import { DAY_NAMES, isoDate, longDate } from '@/data/sample';
+import { dayItems, greeting, startOfWeek, useClientData } from '@/data/selectors';
 import { useLookups, useMe, useStore } from '@/data/store';
 import { WEEKLY_COUNT } from '@/data/weekly';
 import { fonts, radius } from '@/theme';
@@ -48,6 +48,7 @@ export default function Today() {
 // Concept A: Clean cards.
 function CleanToday() {
   const me = useMe();
+  const st = useStore();
   const { size } = useLayout();
   const d = useClientData(me.id);
   const { session, sessionVideo } = useLookups();
@@ -114,7 +115,7 @@ function CleanToday() {
             <View style={{ flex: 1 }}>
               <BodyBold numberOfLines={1}>{x.session.name}</BodyBold>
               <Small>
-                {x.session.category} · {x.session.minutes} min
+                {x.session.minutes} min
               </Small>
             </View>
             {x.done ? (
@@ -223,18 +224,32 @@ function CleanToday() {
     </Card>
   );
 
-  const cats = (
-    <View key="cats" style={{ gap: 10 }}>
-      <SectionHead title="Your categories" action="See all" onAction={() => router.navigate('/sessions')} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {d.categories.map(([cat, n]) => (
-          <View key={cat} style={{ flexBasis: size === 'wide' ? '31%' : '47%', flexGrow: 1 }}>
-            <CategoryTile category={cat} count={n} onPress={() => router.navigate({ pathname: '/sessions', params: { category: cat } } as never)} />
+  // The next few sessions by date and the name Hogan gave them.
+  const upcoming = Array.from({ length: 14 }, (_, n) => {
+    const day = new Date();
+    day.setDate(day.getDate() + n + 1);
+    const iso = isoDate(day);
+    return dayItems(st, me.id, iso).map((x) => ({ iso, day, session: x.session }));
+  })
+    .flat()
+    .slice(0, 5);
+  const cats = upcoming.length ? (
+    <Card key="cats">
+      <SectionHead title="Coming up" action="All sessions" onAction={() => router.navigate('/sessions')} />
+      {upcoming.map((x) => (
+        <Pressable key={`${x.iso}-${x.session.id}`} accessibilityRole="button" onPress={() => router.navigate(`/sessions/${x.session.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+          <View style={{ width: 52, alignItems: 'center' }}>
+            <Small>{DAY_NAMES[x.day.getDay()]}</Small>
+            <BodyBold>{x.day.getDate()}</BodyBold>
           </View>
-        ))}
-      </View>
-    </View>
-  );
+          <BodyBold style={{ flex: 1 }} numberOfLines={2}>
+            {x.session.name}
+          </BodyBold>
+          <Icon name="chev" size={20} color={c.muted} />
+        </Pressable>
+      ))}
+    </Card>
+  ) : null;
 
   const recent = (
     <Card key="diary">
