@@ -72,6 +72,9 @@ export async function claimAccount(): Promise<Account | null> {
   if (!auth.user) return null;
   const { error } = await supabase.rpc('claim_account');
   if (error) throw error;
+  // Record that this person opened the app, for their trainer's "Last active".
+  // Harmless no-op for trainers; ignored until migration 0009 is applied.
+  await supabase.rpc('touch_last_seen').then(() => undefined, () => undefined);
   const [{ data: tr }, { data: cl }] = await Promise.all([
     supabase.from('trainers').select('business_id').eq('user_id', auth.user.id).limit(1),
     supabase.from('clients').select('id, business_id').eq('user_id', auth.user.id).limit(1),
@@ -119,15 +122,24 @@ export async function loadAll(account: Account): Promise<LoadedData> {
       all('goal_days').catch(() => []), // empty until migration 0006 is applied
     ]);
 
-  const lastLog = new Map<string, string>();
-  logs.forEach((l) => {
-    if (!lastLog.has(l.client_id)) lastLog.set(l.client_id, l.created_at);
-  });
+  // "Last active" is the latest thing the client did: opened the app, logged
+  // a session, reported pain, wrote in the diary, did a check-in or ticked a
+  // daily goal. (Before, only sessions counted, so an active client could
+  // look like they'd gone quiet.)
+  const lastSeen = new Map<string, number>();
+  const seen = (clientId: string, ts?: string | null) => {
+    const t = ts ? new Date(ts).getTime() : NaN;
+    if (!clientId || Number.isNaN(t)) return;
+    if (t > (lastSeen.get(clientId) ?? 0)) lastSeen.set(clientId, t);
+  };
+  clients.forEach((c) => seen(c.id, c.last_seen_at));
+  [logs, pain, diary, weekly].forEach((rows) => rows.forEach((r) => seen(r.client_id, r.created_at)));
+  goalDays.forEach((g) => seen(g.client_id, g.updated_at));
   const notes = new Map(priv.map((p) => [p.client_id, p.trainer_notes as string]));
 
   const mapClient = (c: Row): Client => {
-    const last = lastLog.get(c.id);
-    const mins = last ? minutesSince(last) : undefined;
+    const last = lastSeen.get(c.id);
+    const mins = last ? minutesSince(new Date(last).toISOString()) : undefined;
     return {
       id: c.id,
       businessId: c.business_id,
@@ -142,7 +154,7 @@ export async function loadAll(account: Account): Promise<LoadedData> {
       programme: c.programme,
       easyView: c.easy_view,
       invite: c.invite,
-      lastActive: mins === undefined ? (c.invite === 'joined' ? 'No sessions yet' : 'Not joined yet') : agoLabel(mins),
+      lastActive: mins === undefined ? (c.invite === 'joined' ? 'Not opened the app yet' : 'Not joined yet') : agoLabel(mins),
       daysSinceActive: mins === undefined ? 99 : Math.floor(mins / 1440),
       goalType: c.goal_type ?? undefined,
       planWeeks: c.plan_weeks ?? undefined,
