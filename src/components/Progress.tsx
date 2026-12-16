@@ -40,18 +40,21 @@ export function ProgressCard({ clientId, audience = 'coach' }: { clientId: ID; a
       </Card>
     );
   }
-  const toPoints = (rows: { date: string; value: number }[]): Point[] => {
-    const byWeek = new Map<number, number>();
+  // keep 'top' (heaviest lift) or 'latest' (last weigh-in) for each week, whatever order rows arrive in
+  const toPoints = (rows: { date: string; value: number }[], keep: 'top' | 'latest'): Point[] => {
+    const byWeek = new Map<number, { date: string; value: number }>();
     rows.forEach((r) => {
       const wk = weekOf(who.planStart!, r.date);
-      if (wk >= 1 && wk <= plan.of) byWeek.set(wk, r.value);
+      if (wk < 1 || wk > plan.of) return;
+      const prev = byWeek.get(wk);
+      if (!prev || (keep === 'top' ? r.value > prev.value : r.date >= prev.date)) byWeek.set(wk, r);
     });
-    return [...byWeek.entries()].sort((a, b) => a[0] - b[0]).map(([week, value]) => ({ week, value }));
+    return [...byWeek.entries()].sort((a, b) => a[0] - b[0]).map(([week, r]) => ({ week, value: r.value }));
   };
 
-  const bw = toPoints(st.bodyweights.filter((b) => b.clientId === clientId).map((b) => ({ date: b.date, value: b.kg })));
+  const bw = toPoints(st.bodyweights.filter((b) => b.clientId === clientId).map((b) => ({ date: b.date, value: b.kg })), 'latest');
   const liftIds = [...new Set(st.lifts.filter((l) => l.clientId === clientId).map((l) => l.exerciseId))];
-  const lifts = liftIds.map((id) => ({ id, points: toPoints(st.lifts.filter((l) => l.clientId === clientId && l.exerciseId === id).map((l) => ({ date: l.date, value: l.kg }))) })).filter((l) => l.points.length);
+  const lifts = liftIds.map((id) => ({ id, points: toPoints(st.lifts.filter((l) => l.clientId === clientId && l.exerciseId === id).map((l) => ({ date: l.date, value: l.kg })), 'top') })).filter((l) => l.points.length);
   const goal = who.goalType ?? 'maintain';
   const goodBw = goal === 'lose' ? 'down' : goal === 'gain' ? 'up' : 'flat';
   const pct = Math.round((plan.week / plan.of) * 100);

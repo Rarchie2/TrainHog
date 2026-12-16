@@ -229,6 +229,9 @@ export const LOGOS: Record<string, { name: string; mark: number; full: number; r
 export function Mark({ size = 36, logo }: { size?: number; logo?: string | null }) {
   const { business } = useStore();
   const { c } = useUI();
+  // Each mark needs its own gradient id: on the web, ids are shared across the page, and a
+  // hidden or unmounted mark took the gradient with it, leaving the coach logo see-through.
+  const gradId = `markGrad${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const key = logo === undefined ? business?.logo : logo ?? undefined;
   const own = key ? LOGOS[key] : undefined;
   // An uploaded logo (a link): shown whole on a white tile.
@@ -255,12 +258,12 @@ export function Mark({ size = 36, logo }: { size?: number; logo?: string | null 
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="TrainHog">
       <Defs>
-        <LinearGradient id="markGrad" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#2A6AF0" />
           <Stop offset="1" stopColor="#123E9C" />
         </LinearGradient>
       </Defs>
-      <Rect width={100} height={100} rx={23} fill="url(#markGrad)" />
+      <Rect width={100} height={100} rx={23} fill={`url(#${gradId})`} />
       <Rect x={26} y={46} width={48} height={8} rx={4} fill="#FFFFFF" />
       <Circle cx={25} cy={50} r={15} fill="#FFFFFF" />
       <Circle cx={75} cy={50} r={15} fill="#FFFFFF" />

@@ -70,7 +70,8 @@ export default function Workout() {
   if (!s) return null;
   const plan = planFor(st.clientId, s.id);
   const total = plan.length;
-  const q = queue ?? plan.map((_, n) => n);
+  // A refresh can shorten the plan mid-workout, so drop positions that no longer exist.
+  const q = (queue ?? plan.map((_, n) => n)).filter((n) => n < total);
   if (!q.length) return null;
   const cur = plan[q[0]];
   const e = exercise(cur.exerciseId);

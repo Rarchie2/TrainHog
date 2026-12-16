@@ -139,7 +139,7 @@ export default function ClientDetail() {
         <H3>{who.firstName}'s week</H3>
         <Button small icon="cal" title="Plan weeks ahead" onPress={() => router.navigate(`/coach/clients/${who.id}/calendar`)} />
       </View>
-      <Small>Use the calendar to put sessions on dates up to 8 weeks or more ahead. Use "Every week on set days" for a session that repeats on the same days.</Small>
+      <Small>Use the calendar to put sessions on dates weeks ahead. Use "Every week on set days" for a session that repeats on the same days.</Small>
       <Button small variant="ghost" icon="plus" title="Every week on set days" onPress={() => router.navigate(`/coach/clients/${who.id}/assign`)} />
       <View style={{ gap: 6 }}>
         {byDay.map(({ day, list }) => (
